@@ -284,9 +284,9 @@ $("authForm").onsubmit=async e=>{
     $("password").value="";await refresh();
   }catch(err){message("authError",err.message)}
 };
-$("settingsButton").onclick=()=>{$("settingsOverlay").classList.remove("hidden")};
-$("closeSettings").onclick=()=>{$("settingsOverlay").classList.add("hidden")};
-$("settingsOverlay").onclick=e=>{if(e.target===$("settingsOverlay"))$("settingsOverlay").classList.add("hidden")};
+$("settingsButton").onclick=()=>{$("settingsOverlay").classList.remove("hidden");routeTo("#/settings")};
+$("closeSettings").onclick=()=>{if(location.hash==="#/settings")history.back();else $("settingsOverlay").classList.add("hidden")};
+$("settingsOverlay").onclick=e=>{if(e.target===$("settingsOverlay")){if(location.hash==="#/settings")history.back();else $("settingsOverlay").classList.add("hidden")}};
 $("logout").onclick=async()=>{
   $("logout").disabled=true;
   try{await api("/logout",{method:"POST",body:"{}"});$("settingsOverlay").classList.add("hidden");await refresh()}
