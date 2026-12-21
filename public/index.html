@@ -113,7 +113,7 @@ function renderPosts(posts){
     article.append(head,body);feed.append(article);
   }
 }
-async function loadPosts(){try{const data=await api("/posts");renderPosts(data.posts)}catch{ $("feed").innerHTML='<div class="empty">دریافت نوشته‌ها ممکن نشد.</div>'}}
+async function loadPosts(){try{const data=await api("/posts");if(data.authenticated===false){$("feed").innerHTML='<div class="empty">برای دیدن نوشته‌ها، ابتدا وارد حساب خودت شو یا ثبت‌نام کن.</div>';return}renderPosts(data.posts)}catch{ $("feed").innerHTML='<div class="empty">دریافت نوشته‌ها ممکن نشد.</div>'}}
 async function refresh(){
   try{const data=await api("/me");const loggedIn=!!data.user;
     $("auth").classList.toggle("hidden",loggedIn);$("composer").classList.toggle("hidden",!loggedIn);$("logout").classList.toggle("hidden",!loggedIn);
