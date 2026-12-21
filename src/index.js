@@ -175,6 +175,7 @@ async function handleApi(request, env) {
     const username = decodeURIComponent(path.slice("/api/users/".length)).trim().toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "نام کاربری نامعتبر است." }, 400);
     const viewer = await currentUser(request, env);
+    if (!viewer) return json({ error: "برای مشاهده پروفایل‌ها ابتدا وارد حساب شوید." }, 401);
     const profile = await env.DB.prepare(`
       SELECT u.id, u.username, u.display_name, u.bio, u.location, u.website, u.avatar_url, u.cover_url, u.created_at,
       (SELECT COUNT(*) FROM follows f WHERE f.following_id=u.id) AS followers_count,
