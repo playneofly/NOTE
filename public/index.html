@@ -223,7 +223,9 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 
 
 /* NOTE interaction polish: remove browser tap flash and use consistent motion */
-:where(button,a,input,textarea,select,[role="button"]){-webkit-tap-highlight-color:transparent}
+/* Remove the browser's blue tap flash everywhere, including nested icons and custom controls. */
+*,*::before,*::after,:where(*){-webkit-tap-highlight-color:transparent;tap-highlight-color:transparent}
+:where(button,a,[role="button"]){touch-action:manipulation}
 :where(button,a,[role="button"]){touch-action:manipulation}
 :where(button,a,[role="button"]):focus{outline:none}
 :where(button,a,[role="button"]):focus-visible{outline:2px solid var(--blue,#1d9bf0);outline-offset:3px}
