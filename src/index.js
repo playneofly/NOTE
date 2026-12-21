@@ -314,8 +314,11 @@ async function handleApi(request, env) {
     if(!target)return json({error:"نوشته پیدا نشد."},404);
     if(["like","repost","bookmark"].includes(action)){
       const table=action==="like"?"post_likes":action==="repost"?"post_reposts":"post_bookmarks";
+      const input=await request.json().catch(()=>({}));
       const found=await env.DB.prepare("SELECT 1 AS yes FROM "+table+" WHERE user_id=? AND post_id=?").bind(socialUser.id,postId).first();
-      const active=!found;
+      // Idempotent writes: the client sends the exact desired state. Legacy callers
+      // without an explicit boolean keep the old toggle behavior.
+      const active=typeof input?.active==="boolean"?input.active:!found;
       if(active)await env.DB.prepare("INSERT OR IGNORE INTO "+table+" (user_id,post_id) VALUES (?,?)").bind(socialUser.id,postId).run();
       else await env.DB.prepare("DELETE FROM "+table+" WHERE user_id=? AND post_id=?").bind(socialUser.id,postId).run();
       if(active&&target.user_id!==socialUser.id&&action!=="bookmark")await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,?)").bind(randomId(),target.user_id,socialUser.id,action,postId).run();
