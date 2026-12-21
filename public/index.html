@@ -391,8 +391,8 @@ document.querySelectorAll("[data-pref]").forEach(el=>el.addEventListener("change
 document.querySelectorAll("[data-theme-choice]").forEach(b=>b.onclick=()=>applyTheme(b.dataset.themeChoice));
 document.querySelectorAll("[data-accent]").forEach(b=>b.onclick=()=>applyAccent(b.dataset.accent));
 $("fontSizeSetting").oninput=e=>applyFontSize(e.target.value);
-$("settingsViewProfile").onclick=()=>{if(dataViewer){$("settingsOverlay").classList.add("hidden");openProfile(dataViewer.username)}};
-$("settingsEditProfile").onclick=()=>{if(dataViewer){$("settingsOverlay").classList.add("hidden");openProfile(dataViewer.username).then(()=>$("editProfileButton").click())}};
+$("settingsViewProfile").onclick=()=>{if(dataViewer){profileReturnToHome=true;$("settingsOverlay").classList.add("hidden");openProfile(dataViewer.username)}};
+$("settingsEditProfile").onclick=()=>{if(dataViewer){profileReturnToHome=true;$("settingsOverlay").classList.add("hidden");openProfile(dataViewer.username).then(()=>$("editProfileButton").click())}};
 
 let mode = "login";
 function message(id,text){$(id).textContent=text||""}
@@ -512,8 +512,9 @@ async function openProfile(username){
   }catch(e){alert(e.message)}
 }
 let dataViewer=null;
+let profileReturnToHome=false;
 
-$("profileBack").onclick=()=>{if(history.state&&history.state.note)history.back();else{routeTo("#/home");showMain();refresh()}};
+$("profileBack").onclick=()=>{if(profileReturnToHome){profileReturnToHome=false;routeTo("#/home",true);showMain();refresh();return}if(history.state&&history.state.note)history.back();else{routeTo("#/home");showMain();refresh()}};
 $("editProfileButton").onclick=()=>{
  const p=activeProfile;selectedAvatarData="";selectedCoverData="";
  $("editDisplayName").value=p.display_name||"";$("editBio").value=p.bio||"";$("editLocation").value=p.location||"";$("editWebsite").value=p.website||"";
