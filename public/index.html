@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <meta name="description" content="NOTE — نوشته‌های کوتاه، گفت‌وگوهای واقعی.">
+  <title>NOTE</title>
+  <style>
+    :root{font-family:Tahoma,Arial,sans-serif;color:#171717;background:#f7f7f5;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}
+    .shell{max-width:680px;margin:auto;min-height:100vh;background:#fff;border-inline:1px solid #ececea}
+    header{height:72px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee}
+    .brand{font-size:27px;font-weight:900;letter-spacing:-1.5px;direction:ltr}
+    .sub{font-size:12px;color:#858585;margin-top:3px}
+    main{padding:24px}
+    .panel{border:1px solid #e9e9e6;border-radius:16px;padding:18px;margin-bottom:18px}
+    h1{font-size:20px;margin:0 0 7px}.muted{color:#777;font-size:13px;line-height:1.8}
+    label{display:block;font-size:13px;font-weight:700;margin:14px 0 7px}
+    input,textarea{width:100%;border:1px solid #e5e5e2;border-radius:10px;padding:12px;background:#fff;outline:none}
+    input:focus,textarea:focus{border-color:#222}
+    textarea{min-height:105px;resize:vertical;line-height:1.9}
+    button{border:0;border-radius:10px;background:#171717;color:#fff;padding:11px 17px;cursor:pointer;font-weight:700}
+    button.secondary{background:#f0f0ee;color:#222}button:disabled{opacity:.5;cursor:default}
+    .actions{display:flex;gap:8px;align-items:center;margin-top:13px}
+    .tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1}
+    .tabs button.active{background:#171717;color:#fff}.tabs button:not(.active){background:#eee;color:#555}
+    .post{padding:18px 2px;border-bottom:1px solid #eee}
+    .post-head{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+    .avatar{width:36px;height:36px;border-radius:50%;background:#f0f0ee;display:grid;place-items:center;font-weight:800}
+    .name{font-size:14px;font-weight:700}.handle{font-size:12px;color:#888;direction:ltr}
+    .body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9;font-size:14px}
+    .error{color:#b42318;font-size:13px;margin-top:10px}.hidden{display:none!important}
+    .top-actions{display:flex;gap:8px;align-items:center}.empty{text-align:center;padding:35px 10px;color:#888;font-size:14px}
+    @media(max-width:520px){.shell{border:0}main{padding:18px}header{padding:0 18px}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div><div class="brand">NOTE.</div><div class="sub">جایی برای نوشته‌های تو</div></div>
+    <div class="top-actions"><span id="currentUser" class="muted"></span><button id="logout" class="secondary hidden">خروج</button></div>
+  </header>
+  <main>
+    <section id="auth" class="panel">
+      <h1 id="authTitle">ورود به NOTE</h1>
+      <p class="muted">برای خواندن و نوشتن، وارد حساب خودت شو.</p>
+      <div class="tabs"><button id="loginTab" class="active">ورود</button><button id="registerTab">ساخت حساب</button></div>
+      <form id="authForm">
+        <div id="displayWrap" class="hidden"><label for="displayName">نام نمایشی</label><input id="displayName" maxlength="40" autocomplete="name" placeholder="نامی که همه می‌بینند"></div>
+        <label for="username">یوزرنیم</label><input id="username" maxlength="20" autocomplete="username" placeholder="مثلاً note_user" required>
+        <label for="password">رمز عبور</label><input id="password" type="password" minlength="8" autocomplete="current-password" placeholder="حداقل ۸ کاراکتر" required>
+        <div class="actions"><button id="authSubmit" type="submit">ورود</button></div>
+        <div id="authError" class="error"></div>
+      </form>
+    </section>
+    <section id="composer" class="panel hidden">
+      <h1>چی تو ذهنته؟</h1>
+      <form id="postForm"><textarea id="postBody" maxlength="500" placeholder="یه چیزی بنویس..." required></textarea>
+        <div class="actions"><span id="count" class="muted">۰ / ۵۰۰</span><span style="flex:1"></span><button type="submit">انتشار نوشته</button></div>
+        <div id="postError" class="error"></div>
+      </form>
+    </section>
+    <section><h1 style="margin-bottom:15px">تازه‌ها</h1><div id="feed"><div class="empty">در حال دریافت نوشته‌ها...</div></div></section>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let mode = "login";
+function message(id,text){$(id).textContent=text||""}
+async function api(path,options={}) {
+  const response=await fetch("/api"+path,{credentials:"same-origin",...options,headers:{"content-type":"application/json",...(options.headers||{})}});
+  const data=await response.json().catch(()=>({error:"پاسخ سرور نامعتبر است."}));
+  if(!response.ok) throw new Error(data.error||"درخواست انجام نشد.");
+  return data;
+}
+function setMode(next){
+  mode=next;const registering=mode==="register";
+  $("authTitle").textContent=registering?"ساخت حساب NOTE":"ورود به NOTE";
+  $("displayWrap").classList.toggle("hidden",!registering);
+  $("authSubmit").textContent=registering?"ثبت‌نام":"ورود";
+  $("loginTab").classList.toggle("active",!registering);$("registerTab").classList.toggle("active",registering);
+  $("password").autocomplete=registering?"new-password":"current-password";message("authError","");
+}
+$("loginTab").onclick=()=>setMode("login");$("registerTab").onclick=()=>setMode("register");
+$("authForm").onsubmit=async e=>{
+  e.preventDefault();message("authError","");
+  try{
+    const payload={username:$("username").value,password:$("password").value};
+    if(mode==="register")payload.displayName=$("displayName").value;
+    await api(mode==="register"?"/register":"/login",{method:"POST",body:JSON.stringify(payload)});
+    $("password").value="";await refresh();
+  }catch(err){message("authError",err.message)}
+};
+$("logout").onclick=async()=>{await api("/logout",{method:"POST",body:"{}"});await refresh()};
+$("postBody").oninput=()=>{$("count").textContent=$("postBody").value.length+" / ۵۰۰"};
+$("postForm").onsubmit=async e=>{
+  e.preventDefault();message("postError","");
+  try{await api("/posts",{method:"POST",body:JSON.stringify({body:$("postBody").value})});$("postBody").value="";$("count").textContent="۰ / ۵۰۰";await loadPosts()}
+  catch(err){message("postError",err.message)}
+};
+function renderPosts(posts){
+  const feed=$("feed");feed.replaceChildren();
+  if(!posts.length){feed.innerHTML='<div class="empty">هنوز نوشته‌ای منتشر نشده. اولین نفر باش!</div>';return}
+  for(const post of posts){
+    const article=document.createElement("article");article.className="post";
+    const head=document.createElement("div");head.className="post-head";
+    const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=(post.display_name||"?").slice(0,1);
+    const info=document.createElement("div");const name=document.createElement("div");name.className="name";name.textContent=post.display_name;
+    const handle=document.createElement("div");handle.className="handle";handle.textContent="@"+post.username;
+    info.append(name,handle);head.append(avatar,info);
+    const body=document.createElement("div");body.className="body";body.textContent=post.body;
+    article.append(head,body);feed.append(article);
+  }
+}
+async function loadPosts(){try{const data=await api("/posts");renderPosts(data.posts)}catch{ $("feed").innerHTML='<div class="empty">دریافت نوشته‌ها ممکن نشد.</div>'}}
+async function refresh(){
+  try{const data=await api("/me");const loggedIn=!!data.user;
+    $("auth").classList.toggle("hidden",loggedIn);$("composer").classList.toggle("hidden",!loggedIn);$("logout").classList.toggle("hidden",!loggedIn);
+    $("currentUser").textContent=loggedIn?data.user.display_name:"";
+  }catch{$("auth").classList.remove("hidden");$("composer").classList.add("hidden")}
+  await loadPosts();
+}
+refresh();
+</script>
+</body>
+</html>
