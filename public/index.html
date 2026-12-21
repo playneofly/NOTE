@@ -21,7 +21,7 @@ input,textarea{width:100%;border:1px solid var(--border);border-radius:8px;paddi
 main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var(--border)}.post{display:block;padding:16px;border:0;border-bottom:1px solid var(--border);background:#000;transition:background .16s;direction:rtl}.post:hover{background:#080808}.post-head{display:flex;align-items:center;gap:9px;margin:0 0 7px;min-width:0}.post-head>div:last-child{min-width:0}.avatar{width:42px;height:42px;min-width:42px;border-radius:50%;background:#272c30;color:var(--text);display:grid;place-items:center;font-size:15px;font-weight:800;overflow:hidden;border:0}img.avatar{object-fit:cover}.name{font-size:15px;font-weight:800;color:var(--text)}.handle{font-size:13px;color:var(--muted);direction:ltr;unicode-bidi:plaintext}.post .body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;font-size:15px;color:var(--text);padding:0;margin:0 54px 0 0}.post>div:not(.post-head){min-width:0}
 .error{color:var(--pink);font-size:13px;margin-top:10px}.empty,.profile-empty{padding:34px 16px;text-align:center;color:var(--muted);font-size:14px}
 .settings-overlay{position:fixed;inset:0;background:#5b708366;backdrop-filter:blur(5px);z-index:50;display:grid;place-items:center;padding:18px}.settings-card{width:min(100%,440px);max-height:85vh;overflow:auto;background:#000;border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:0 0 25px #ffffff20}.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.settings-head h2{font-size:19px;margin:0}.settings-close{width:36px;height:36px;padding:0;background:transparent;color:var(--text);font-size:23px}.setting-row{padding:13px 0;border-bottom:1px solid var(--border)}.setting-label{font-size:12px;color:var(--muted)}.setting-value{font-size:14px;font-weight:700}.settings-logout{width:100%;margin-top:18px;background:#30151f;color:var(--pink)}
-#profileView{padding:0 0 18px;overflow:hidden;position:relative}#profileBack{position:sticky;top:64px;z-index:8;width:100%;height:54px;margin:0;padding:0 16px;display:flex;align-items:center;justify-content:flex-start;border:0;border-radius:0;background:#000e!important;backdrop-filter:blur(14px);font-size:18px}#profileBack::after{content:"پروفایل";margin-right:18px;font-size:17px}
+#profileView{padding:0 0 18px;overflow:hidden;position:relative}#profileCover{position:relative;padding-top:0}#profileBack{position:absolute;top:12px;inset-inline-start:12px;z-index:9;width:auto;height:42px;margin:0;padding:0 17px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid #ffffff30;border-radius:999px;background:#000b!important;color:#fff;backdrop-filter:blur(16px);font-size:18px;box-shadow:0 5px 20px #0007}#profileBack::after{content:"پروفایل";font-size:14px;font-weight:700}
 .profile-cover{height:auto;aspect-ratio:3/1;min-height:130px;max-height:210px;margin:0;background:#16181c center/cover no-repeat;position:relative;border-radius:0}.profile-edit-icon{position:absolute;top:12px;inset-inline-end:12px;width:42px;height:42px;padding:0;display:grid;place-items:center;background:#000b;border:1px solid #ffffff55;backdrop-filter:blur(12px)}.profile-edit-icon svg{width:19px;height:19px;fill:currentColor}
 .profile-actions{display:flex;gap:8px;align-items:center;margin:0;padding:0 16px;min-height:58px}.profile-avatar,.profile-avatar-fallback{width:118px;height:118px;border-radius:50%;object-fit:cover;background:#272c30;border:4px solid #000;margin-top:-62px;margin-right:14px;position:relative;z-index:2;display:block}.profile-avatar-fallback{display:grid;place-items:center;font-size:36px;font-weight:800}.profile-name{font-size:21px;font-weight:900;margin:9px 16px 0}.profile-handle{direction:ltr;text-align:right;color:var(--muted);font-size:14px;margin:0 16px}#profileBio{font-size:14px;color:var(--text);margin:12px 16px 8px}#profileMeta{display:flex;gap:12px;flex-wrap:wrap;margin:8px 16px}.profile-link{color:var(--blue);font-size:13px}.profile-stats{display:flex;gap:18px;margin:15px 16px;color:var(--muted);font-size:13px}.profile-stats b{color:var(--text);font-weight:850}.profile-tabs{display:flex;border-bottom:1px solid var(--border);margin:18px 0 0;padding:0 16px}.profile-tabs button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:14px 5px}.profile-tabs button.active{color:var(--text);border-bottom:3px solid var(--blue)}
 #profileEditor{position:fixed;z-index:60;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(94vw,560px);max-height:88vh;overflow:auto;background:#000;border:1px solid var(--border);border-radius:20px;padding:22px;box-shadow:0 0 0 100vmax #5b708366,0 12px 50px #000a}.profile-editor{display:grid;gap:4px}.profile-editor textarea{min-height:80px}.image-picker{display:grid;gap:8px;padding:12px;border:1px dashed #536471;border-radius:14px;background:#101214}.image-picker input{padding:8px;border:0;background:transparent!important}.image-preview{max-width:100%;max-height:150px;object-fit:cover;border-radius:12px;border:1px solid var(--border)}.image-help{font-size:11px;color:var(--muted)}
@@ -106,7 +106,25 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 .post-action.repost.active{color:#00ba7c;background:#00ba7c14;border-color:#00ba7c33}
 .post-action.bookmark.active{color:#1d9bf0;background:#1d9bf014;border-color:#1d9bf033}
 @media(max-width:420px){.post-actions{gap:2px}.post-action{padding:7px 3px;gap:4px;font-size:11px}.post-action svg{width:18px;height:18px}}
-.settings-overview-link{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:17px 16px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;color:var(--text);text-align:right;cursor:pointer;position:relative}.settings-overview-link:hover{background:#16181c}.settings-overview-link b{font-size:15px}.settings-overview-link span{font-size:13px;color:var(--muted)}.settings-overview-link i{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-style:normal;font-size:23px;color:var(--muted)}.post-action:disabled{opacity:.7;cursor:wait}</style>
+.settings-overview-link{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:17px 16px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;color:var(--text);text-align:right;cursor:pointer;position:relative}.settings-overview-link:hover{background:#16181c}.settings-overview-link b{font-size:15px}.settings-overview-link span{font-size:13px;color:var(--muted)}.settings-overview-link i{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-style:normal;font-size:23px;color:var(--muted)}.post-action:disabled{opacity:.7;cursor:wait}
+/* Floating mobile navigation */
+@media(max-width:760px){
+ .mobile-nav{position:fixed;z-index:45;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;right:auto;transform:translateX(-50%);width:190px;height:68px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(25,31,39,.88);border:1px solid #ffffff20;border-radius:28px;box-shadow:0 12px 36px #0009, inset 0 1px 0 #ffffff18;backdrop-filter:blur(22px)}
+ .mobile-nav button{width:52px;height:52px;min-width:52px;border-radius:50%;background:transparent;color:var(--text);display:grid;place-items:center;padding:0}
+ .mobile-nav button svg{width:25px;height:25px}
+ .mobile-nav .mobile-compose{background:#7654f6;color:#fff;box-shadow:0 5px 18px #7654f655;width:52px;height:52px}
+ .mobile-nav .mobile-compose svg{width:27px;height:27px;stroke-width:2.2}
+ .mobile-fab{display:none!important}
+ main{padding-bottom:110px}
+}
+.profile-back{direction:rtl}
+.image-picker{position:relative;display:grid;gap:10px;padding:14px;border:1px solid #ffffff1c;border-radius:18px;background:linear-gradient(145deg,#171b22,#0b0d11);box-shadow:inset 0 1px 0 #ffffff0a}
+.image-picker input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.image-picker .image-help{display:flex;align-items:center;gap:8px;font-size:12px}
+.image-picker .image-help:before{content:'＋';display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:#7654f626;color:#a994ff;font-size:20px}
+.image-preview{width:100%;max-height:180px;min-height:70px;object-fit:cover;border-radius:13px;background:#08090b}
+.crop-control{display:grid;gap:6px;padding:9px 2px 2px}.crop-control label{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}.crop-control input{width:100%;accent-color:#8b6cff}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -207,8 +225,8 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
         <label for="editBio">بیوگرافی</label><textarea id="editBio" maxlength="160" placeholder="کمی درباره خودت بنویس..."></textarea>
         <label for="editLocation">موقعیت مکانی</label><input id="editLocation" maxlength="60" placeholder="مثلاً تهران">
         <label for="editWebsite">وب‌سایت</label><input id="editWebsite" type="url" maxlength="200" placeholder="https://example.com">
-        <label>عکس پروفایل</label><div class="image-picker"><input id="editAvatarFile" type="file" accept="image/*"><img id="avatarPreview" class="image-preview hidden" alt="پیش‌نمایش عکس پروفایل"><span class="image-help">عکس را مستقیم از گالری انتخاب کن.</span></div>
-        <label>تصویر بنر / کاور</label><div class="image-picker"><input id="editCoverFile" type="file" accept="image/*"><img id="coverPreview" class="image-preview hidden" alt="پیش‌نمایش بنر"><span class="image-help">تصویر کاور را از گالری انتخاب کن.</span></div>
+        <label>عکس پروفایل</label><div class="image-picker"><label class="image-help" for="editAvatarFile">انتخاب عکس پروفایل از گالری</label><input id="editAvatarFile" type="file" accept="image/*"><img id="avatarPreview" class="image-preview hidden" alt="پیش‌نمایش عکس پروفایل"><div class="crop-control"><label for="avatarCropY">تنظیم کادر نمایش <span>بالا / پایین</span></label><input id="avatarCropY" type="range" min="0" max="100" value="50"></div></div>
+        <label>تصویر بنر / کاور</label><div class="image-picker"><label class="image-help" for="editCoverFile">انتخاب تصویر بنر از گالری</label><input id="editCoverFile" type="file" accept="image/*"><img id="coverPreview" class="image-preview hidden" alt="پیش‌نمایش بنر"><div class="crop-control"><label for="coverCropY">تنظیم کادر نمایش <span>بالا / پایین</span></label><input id="coverCropY" type="range" min="0" max="100" value="50"></div></div>
         <div class="actions"><button type="submit">ذخیره تغییرات</button><button id="cancelProfileEdit" class="secondary" type="button">انصراف</button></div>
         <div id="profileError" class="error"></div>
       </form>
@@ -223,7 +241,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
     <section><h1 style="margin-bottom:15px">تازه‌ها</h1><div id="feed"><div class="empty">در حال دریافت نوشته‌ها...</div></div></section>
   </main>
 </div>
-<nav class="mobile-nav" aria-label="ناوبری موبایل"><button id="mobileHome" type="button" aria-label="خانه"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button><button id="mobileSearch" type="button" aria-label="جستجو"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button id="mobileSettings" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13a7 7 0 0 0 0-2l2-1-2-4-2 1a7 7 0 0 0-2-1l-.5-2h-4L10 6a7 7 0 0 0-2 1L6 6l-2 4 2 1a7 7 0 0 0 0 2l-2 1 2 4 2-1a7 7 0 0 0 2 1l.5 2h4l.5-2a7 7 0 0 0 2-1l2 1 2-4z"/></svg></button></nav><button class="mobile-fab" id="mobileCompose" type="button" aria-label="نوشتن نوشته"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav class="mobile-nav" aria-label="ناوبری موبایل"><button id="mobileHome" type="button" aria-label="خانه"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button><button id="mobileCompose" class="mobile-compose" type="button" aria-label="نوشتن نوشته"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="mobileSettings" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13a7 7 0 0 0 0-2l-2-1 2-4-4-2-2 2a7 7 0 0 0-2 0L10 5H6L5 9l-2 2 2 4 3-1 2 2 1 3h4l1-3 3-2 2 1 2-4z"/></svg></button></nav>
 <div id="composeOverlay" class="compose-overlay hidden" role="dialog" aria-modal="true" aria-label="انتشار نوشته"><div class="compose-dialog"><div class="compose-dialog-head"><button id="closeCompose" type="button" aria-label="بستن">×</button><span class="compose-dialog-spacer"></span><button id="submitCompose" type="button" style="width:auto;height:auto;padding:9px 18px;font-size:14px">انتشار</button></div><div id="composeModalContent"></div></div></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -331,8 +349,8 @@ $("postForm").onsubmit=async e=>{
 let activeProfile=null;
 const composerHomeParent=$("composer").parentNode;
 const composerHomeNext=$("composer").nextSibling;
-function openComposeModal(){if(!dataViewer)return;$("composeModalContent").append($("composer"));$("composer").classList.add("in-compose-modal");$("composeOverlay").classList.remove("hidden");setTimeout(()=>$("postBody").focus(),60)}
-function closeComposeModal(){if(!$("composeOverlay"))return;$("composeOverlay").classList.add("hidden");$("composer").classList.remove("in-compose-modal");if(composerHomeNext&&composerHomeNext.parentNode===composerHomeParent)composerHomeParent.insertBefore($("composer"),composerHomeNext);else composerHomeParent.append($("composer"))}
+function openComposeModal(){if(!dataViewer)return;$("composer").classList.remove("hidden");$("composeModalContent").append($("composer"));$("composer").classList.add("in-compose-modal");$("composeOverlay").classList.remove("hidden");setTimeout(()=>$("postBody").focus(),60)}
+function closeComposeModal(){if(!$("composeOverlay"))return;$("composeOverlay").classList.add("hidden");$("composer").classList.remove("in-compose-modal");$("composer").classList.add("hidden");if(composerHomeNext&&composerHomeNext.parentNode===composerHomeParent)composerHomeParent.insertBefore($("composer"),composerHomeNext);else composerHomeParent.append($("composer"))}
 $("closeCompose").onclick=closeComposeModal;
 $("composeOverlay").onclick=e=>{if(e.target===$("composeOverlay"))closeComposeModal()};
 $("submitCompose").onclick=()=>$("postForm").requestSubmit();
@@ -369,13 +387,20 @@ async function previewGalleryImage(inputId,previewId,kind,maxW,maxH,quality){
 }
 $("editAvatarFile").onchange=()=>previewGalleryImage("editAvatarFile","avatarPreview","avatar",512,512,.78);
 $("editCoverFile").onchange=()=>previewGalleryImage("editCoverFile","coverPreview","cover",1400,600,.76);
-function showMain(){ $("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("composer").classList.remove("hidden");$("feed").parentElement.classList.remove("hidden"); }
+
+function profileCropKey(username){return "note_profile_crop_"+String(username||"").toLowerCase()}
+function readProfileCrop(username){try{return JSON.parse(localStorage.getItem(profileCropKey(username))||'{"avatar":50,"cover":50}')}catch(_){return {avatar:50,cover:50}}}
+function applyProfileCrop(username){const c=readProfileCrop(username);const ay=Number(c.avatar??50),cy=Number(c.cover??50);$("profileAvatar").style.objectPosition="50% "+ay+"%";$("profileCover").style.backgroundPosition="center "+cy+"%";$("avatarPreview").style.objectPosition="50% "+ay+"%";$("coverPreview").style.objectPosition="center "+cy+"%";$("avatarCropY").value=ay;$("coverCropY").value=cy}
+function saveProfileCrop(){if(!activeProfile)return;const c={avatar:Number($("avatarCropY").value),cover:Number($("coverCropY").value)};localStorage.setItem(profileCropKey(activeProfile.username),JSON.stringify(c));applyProfileCrop(activeProfile.username)}
+$("avatarCropY").oninput=()=>{$("avatarPreview").style.objectPosition="50% "+$("avatarCropY").value+"%"};
+$("coverCropY").oninput=()=>{$("coverPreview").style.objectPosition="center "+$("coverCropY").value+"%"};
+function showMain(){ $("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("composer").classList.add("hidden");$("feed").parentElement.classList.remove("hidden"); }
 async function openProfile(username){
   try{
     const data=await api("/users/"+encodeURIComponent(username));
     const p=data.profile;activeProfile=p;
     $("auth").classList.add("hidden");$("composer").classList.add("hidden");$("feed").parentElement.classList.add("hidden");$("profileEditor").classList.add("hidden");$("profileView").classList.remove("hidden");
-    $("profileCover").style.backgroundImage=p.cover_url?"url("+JSON.stringify(p.cover_url)+")":"";
+    $("profileCover").style.backgroundImage=p.cover_url?"url("+JSON.stringify(p.cover_url)+")":"";applyProfileCrop(p.username);
     $("profileAvatar").src=p.avatar_url||"";
     $("profileAvatar").classList.toggle("hidden",!p.avatar_url);
     $("profileAvatarFallback").classList.toggle("hidden",!!p.avatar_url);
@@ -402,7 +427,7 @@ $("profileBack").onclick=()=>{if(history.state&&history.state.note)history.back(
 $("editProfileButton").onclick=()=>{
  const p=activeProfile;selectedAvatarData="";selectedCoverData="";
  $("editDisplayName").value=p.display_name||"";$("editBio").value=p.bio||"";$("editLocation").value=p.location||"";$("editWebsite").value=p.website||"";
- $("editAvatarFile").value="";$("editCoverFile").value="";
+ $("editAvatarFile").value="";$("editCoverFile").value="";applyProfileCrop(p.username);
  $("avatarPreview").classList.toggle("hidden",!p.avatar_url);if(p.avatar_url)$("avatarPreview").src=p.avatar_url;
  $("coverPreview").classList.toggle("hidden",!p.cover_url);if(p.cover_url)$("coverPreview").src=p.cover_url;
  $("profileView").classList.add("hidden");$("profileEditor").classList.remove("hidden");routeTo("#/@"+encodeURIComponent(p.username)+"/edit");
@@ -410,7 +435,7 @@ $("editProfileButton").onclick=()=>{
 $("cancelProfileEdit").onclick=()=>{if(history.state&&history.state.note)history.back();else{$("profileEditor").classList.add("hidden");$("profileView").classList.remove("hidden")}};
 $("profileForm").onsubmit=async e=>{
  e.preventDefault();message("profileError","");
- try{await api("/profile",{method:"PUT",body:JSON.stringify({displayName:$("editDisplayName").value,bio:$("editBio").value,location:$("editLocation").value,website:$("editWebsite").value,avatarUrl:selectedAvatarData||activeProfile.avatar_url||"",coverUrl:selectedCoverData||activeProfile.cover_url||""})});await openProfile(dataViewer.username)}
+ try{saveProfileCrop();await api("/profile",{method:"PUT",body:JSON.stringify({displayName:$("editDisplayName").value,bio:$("editBio").value,location:$("editLocation").value,website:$("editWebsite").value,avatarUrl:selectedAvatarData||activeProfile.avatar_url||"",coverUrl:selectedCoverData||activeProfile.cover_url||""})});await openProfile(dataViewer.username)}
  catch(err){message("profileError",err.message)}
 };
 $("profileFollow").onclick=async()=>{
@@ -471,7 +496,7 @@ function goSettings(){if(!dataViewer)return;openSettingsPage("overview",true)}
 
 ["navSettings","mobileSettings"].forEach(id=>$(id).onclick=goSettings);
 ["navCompose","mobileCompose"].forEach(id=>$(id).onclick=goCompose);
-$("mobileSearch").onclick=()=>window.scrollTo({top:0,behavior:"smooth"});
+
 
 refresh();
 window.addEventListener("popstate",()=>{
