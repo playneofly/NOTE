@@ -250,6 +250,7 @@ async function loadBlockedUsers(){
 $("addBlockButton").onclick=async()=>{const username=$("blockUsername").value.trim().replace(/^@/,"");if(!username)return;try{await api("/blocks",{method:"POST",body:JSON.stringify({username})});$("blockUsername").value="";await loadBlockedUsers()}catch(e){alert(e.message)}};
 $("passwordChangeForm").onsubmit=async e=>{e.preventDefault();const currentPassword=$("currentPassword").value,newPassword=$("newPassword").value;if(newPassword!==$("confirmNewPassword").value){$("passwordChangeMessage").textContent="تکرار رمز جدید یکسان نیست.";return}try{await api("/password",{method:"PUT",body:JSON.stringify({currentPassword,newPassword})});$("passwordChangeForm").reset();$("passwordChangeMessage").textContent="رمز عبور با موفقیت تغییر کرد."}catch(err){$("passwordChangeMessage").textContent=err.message}};
 $("deleteAccountButton").onclick=async()=>{const password=prompt("برای حذف دائمی حساب، رمز عبور فعلی را وارد کن:");if(password===null)return;if(!confirm("این کار برگشت‌پذیر نیست. تمام اطلاعات حساب و نوشته‌ها حذف می‌شوند. ادامه می‌دهی؟"))return;try{await api("/account",{method:"DELETE",body:JSON.stringify({password})});$("settingsOverlay").classList.add("hidden");await refresh()}catch(e){alert(e.message)}};
+loadSettingsPreferences();
 async function saveSettingsPreferences(){
  const prefs={};document.querySelectorAll("[data-pref]").forEach(el=>prefs[el.dataset.pref]=el.type==="checkbox"?el.checked:el.value);
  localStorage.setItem(SETTINGS_PREFS_KEY,JSON.stringify(prefs));
@@ -440,7 +441,7 @@ async function refresh(){
     $("settingsAvatar").replaceChildren();if(loggedIn&&data.user.avatar_url){const si=document.createElement("img");si.src=data.user.avatar_url;si.alt="";$("settingsAvatar").append(si)}else $("settingsAvatar").textContent=(loggedIn?(data.user.display_name||data.user.username||"N"):"N").slice(0,1);
     $("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("feed").parentElement.classList.remove("hidden");
     $("settingsDisplayName").textContent=loggedIn?(data.user.display_name||"—"):"—";
-    $("settingsUsername").textContent=loggedIn?(data.user.username?"@"+data.user.username:"—"):"—";$("settingsAccountName").textContent=loggedIn?(data.user.display_name||"—"):"—";$("settingsAccountUsername").textContent=loggedIn?("@"+data.user.username):"—";
+    $("settingsUsername").textContent=loggedIn?(data.user.username?"@"+data.user.username:"—"):"—";$("settingsAccountName").textContent=loggedIn?(data.user.display_name||"—"):"—";$("settingsAccountUsername").textContent=loggedIn?("@"+data.user.username):"—";$("settingsJoined").textContent=loggedIn&&data.user.created_at?new Date(data.user.created_at.replace(" ","T")+"Z").toLocaleDateString("fa-IR"):"—";
   }catch{$("auth").classList.remove("hidden");$("composer").classList.add("hidden")}
   await loadPosts();
   if(dataViewer && location.hash.startsWith("#/@")){const requested=decodeURIComponent(location.hash.slice(3));if(requested)await openProfile(requested)}
