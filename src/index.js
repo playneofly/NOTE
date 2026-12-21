@@ -389,6 +389,21 @@ async function handleApi(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/download/NOTE.apk" && request.method === "GET") {
+      const apkUrl = "https://github.com/playneofly/NOTE/releases/download/android-latest/NOTE.apk";
+      const apk = await fetch(apkUrl, { redirect: "follow" });
+      if (!apk.ok) {
+        return new Response("نسخه اندروید NOTE هنوز آماده دانلود نیست. کمی بعد دوباره امتحان کنید.", {
+          status: apk.status,
+          headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }
+        });
+      }
+      const headers = new Headers(apk.headers);
+      headers.set("content-type", "application/vnd.android.package-archive");
+      headers.set("content-disposition", 'attachment; filename="NOTE.apk"');
+      headers.set("cache-control", "public, max-age=300");
+      return new Response(apk.body, { status: 200, headers });
+    }
     if (url.pathname.startsWith("/api/")) {
       try {
         return await handleApi(request, env);
