@@ -44,6 +44,42 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 .compose-dialog #composer h1{display:none}
 .compose-dialog #composer textarea{min-height:180px}
 @media(max-width:760px){#composer{top:60px}.compose-overlay{padding:7vh 10px 16px}.compose-dialog{max-height:86vh;border-radius:18px}.compose-dialog #composer textarea{min-height:150px}}
+
+/* X-inspired full-page settings */
+.settings-overlay{position:fixed;inset:0;z-index:50;display:block;padding:0;background:var(--bg);backdrop-filter:none;overflow:auto}
+.settings-layout{width:min(100%,1000px);min-height:100%;margin:auto;display:grid;grid-template-columns:340px minmax(0,660px);direction:rtl;border-inline:1px solid var(--border)}
+.settings-menu{position:sticky;top:0;height:100vh;overflow:auto;border-left:1px solid var(--border);padding:16px 0}
+.settings-head{display:flex;align-items:center;gap:14px;padding:0 18px 20px}.settings-head h2{font-size:20px;margin:0}
+.settings-back,.settings-mobile-head button{width:38px;height:38px;padding:0;background:transparent;color:var(--text);font-size:22px}
+.settings-account-summary{display:flex;align-items:center;gap:12px;padding:14px 18px 20px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.settings-avatar{width:44px;height:44px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-weight:900;overflow:hidden}.settings-avatar img{width:100%;height:100%;object-fit:cover}
+.settings-item{width:100%;display:flex;align-items:center;gap:14px;padding:15px 18px;background:transparent;color:var(--text);border-radius:0;text-align:right;font-size:15px}
+.settings-item>span:first-child{width:24px;font-size:20px}.settings-item i{margin-right:auto;font-size:22px;color:var(--muted);font-style:normal}.settings-item.active{background:var(--surface);border-right:3px solid var(--blue);padding-right:15px}
+.settings-menu-foot{position:absolute;bottom:18px;right:18px;color:var(--muted);font-size:12px}
+.settings-content{min-width:0;padding:24px 28px 60px}.settings-content h2{font-size:21px;margin:0 0 5px}.settings-description{font-size:13px;color:var(--muted);line-height:1.9;margin:0 0 24px}
+.settings-section-title{font-size:15px;font-weight:800;margin:25px 0 8px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid var(--border)}
+.setting-label{font-size:13px;color:var(--muted)}.setting-value{font-size:15px;font-weight:700;margin-top:3px}
+.settings-inline-btn{background:transparent;border:1px solid var(--muted);color:var(--text);padding:8px 14px;font-size:12px}
+.settings-danger-row{width:100%;display:flex;align-items:center;justify-content:space-between;background:transparent;color:#f4212e;border-radius:0;border-bottom:1px solid var(--border);padding:16px 2px;text-align:right}
+.settings-danger-row i{font-style:normal;font-size:20px}.settings-danger-row:disabled{opacity:.5}.danger-title{color:#f4212e}
+.settings-info{padding:14px;background:var(--surface);border-radius:12px;color:var(--muted);font-size:13px;line-height:1.9}
+.settings-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:17px 0;border-bottom:1px solid var(--border);cursor:pointer}
+.settings-toggle-row b{display:block;font-size:14px}.settings-toggle-row small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.settings-toggle-row input{position:absolute;opacity:0;width:1px;height:1px}.settings-toggle-row i{width:46px;height:26px;border-radius:20px;background:#536471;position:relative;flex:none;transition:.2s}
+.settings-toggle-row i:after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:white;transition:.2s}
+.settings-toggle-row input:checked+i{background:var(--blue)}.settings-toggle-row input:checked+i:after{right:23px}
+.settings-select-row{padding:14px 0;border-bottom:1px solid var(--border)}.settings-select-row label{margin:0 0 8px}.settings-select-row select{width:100%;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
+.settings-save{margin-top:22px;min-width:130px}
+.theme-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.theme-choice{background:transparent;border:1px solid var(--border);padding:9px;color:var(--text);display:grid;gap:8px;border-radius:14px}.theme-choice.active{border:2px solid var(--blue);padding:8px}
+.theme-preview{height:76px;border-radius:9px;display:grid;place-items:center;font-size:24px;font-weight:800}.light-preview{background:#fff;color:#111}.dim-preview{background:#15202b;color:#e7e9ea}.dark-preview{background:#000;color:#e7e9ea;border:1px solid #444}
+.accent-options{display:flex;gap:14px;flex-wrap:wrap;padding:10px 0}.accent-options button{width:32px;height:32px;padding:0;border-radius:50%;background:var(--swatch);border:3px solid var(--bg);outline:1px solid transparent}.accent-options button.active{outline:2px solid var(--text)}
+.font-preview{padding:15px;border:1px solid var(--border);border-radius:14px;background:var(--surface);font-size:var(--preview-font,15px)}.font-preview p{margin:7px 0 0;line-height:1.8}
+.font-size-slider{margin-top:18px;accent-color:var(--blue)}.font-size-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+.settings-mobile-head{display:none}.settings-page{display:none}.settings-page.active{display:block}
+@media(max-width:760px){.settings-overlay{inset:0;overflow:auto}.settings-layout{display:block;width:100%;border:0;min-height:100dvh}.settings-menu{position:relative;height:auto;min-height:100dvh;border:0;padding:18px 0 70px}.settings-menu-foot{bottom:20px}.settings-content{display:none;padding:0 18px 80px}.settings-layout.mobile-detail .settings-menu{display:none}.settings-layout.mobile-detail .settings-content{display:block}.settings-mobile-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:8px 0 14px;background:var(--bg);border-bottom:1px solid var(--border);margin-bottom:20px}.settings-mobile-head b{font-size:17px}.settings-content h2{display:none}.settings-description{margin-top:0}.settings-head{padding-bottom:18px}}
+
 </style>
 </head>
 <body>
@@ -51,16 +87,68 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
   <aside class="left-sidebar" aria-label="اطلاعات NOTE"><div class="search-shell"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>جستجو در NOTE</span></div><div class="side-card"><div class="side-note-mark">NOTE.</div><h2>جایی برای نوشته‌های تو</h2><p>ایده‌ها، فکرها و نوشته‌هایت را منتشر کن و صدای خودت را پیدا کن.</p></div><div class="side-card"><h2>به NOTE خوش آمدی</h2><p>یک فضای ساده برای نوشتن، خواندن و دنبال‌کردن نوشته‌های دیگران.</p></div></aside>
   <header>
     <div><div class="brand">NOTE.</div><div class="sub">جایی برای نوشته‌های تو</div></div>
-    <div class="top-actions"><span id="currentUser" class="muted"></span><button id="myProfileButton" class="secondary hidden" type="button">پروفایل</button><button id="settingsButton" class="settings-trigger hidden" type="button" aria-label="تنظیمات" title="تنظیمات">⚙</button></div>
+    <div class="top-actions"><span id="currentUser" class="muted"></span><button id="settingsButton" class="settings-trigger hidden" type="button" aria-label="تنظیمات" title="تنظیمات">⚙</button></div>
   </header>
   <nav class="desktop-nav" aria-label="ناوبری اصلی"><div class="nav-logo">NOTE.</div><button class="nav-link" id="navHome" type="button"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>خانه</span></button><button class="nav-link" id="navProfile" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>پروفایل</span></button><button class="nav-link" id="navSettings" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13a7 7 0 0 0 0-2l2-1-2-4-2 1a7 7 0 0 0-2-1l-.5-2h-4L10 6a7 7 0 0 0-2 1L6 6l-2 4 2 1a7 7 0 0 0 0 2l-2 1 2 4 2-1a7 7 0 0 0 2 1l.5 2h4l.5-2a7 7 0 0 0 2-1l2 1 2-4z"/></svg><span>تنظیمات</span></button><button class="nav-post" id="navCompose" type="button">انتشار نوشته</button><div class="nav-foot">NOTE · جایی برای نوشته‌های تو</div></nav>
   <main>
-    <section id="settingsOverlay" class="settings-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <div class="settings-card">
-        <div class="settings-head"><h2 id="settingsTitle">تنظیمات</h2><button id="closeSettings" class="settings-close" type="button" aria-label="بستن">×</button></div>
-        <div class="setting-row"><div class="setting-label">نام نمایشی</div><div class="setting-value" id="settingsDisplayName">—</div></div>
-        <div class="setting-row"><div class="setting-label">نام کاربری</div><div class="setting-value" id="settingsUsername" dir="ltr">—</div></div>
-        <button id="logout" class="settings-logout" type="button">خروج از حساب</button>
+    <section id="settingsOverlay" class="settings-overlay hidden" aria-label="تنظیمات NOTE">
+      <div class="settings-layout">
+        <aside class="settings-menu">
+          <div class="settings-head"><button id="closeSettings" class="settings-back" type="button" aria-label="بازگشت">→</button><h2 id="settingsTitle">تنظیمات</h2></div>
+          <div class="settings-account-summary"><div class="settings-avatar" id="settingsAvatar">N</div><div><b id="settingsDisplayName">—</b><div class="muted" id="settingsUsername" dir="ltr">—</div></div></div>
+          <button class="settings-item active" data-settings-page="account"><span>♙</span><span>حساب کاربری من</span><i>‹</i></button>
+          <button class="settings-item" data-settings-page="privacy"><span>♧</span><span>حریم خصوصی و امنیت</span><i>‹</i></button>
+          <button class="settings-item" data-settings-page="notifications"><span>♧</span><span>اعلان‌ها</span><i>‹</i></button>
+          <button class="settings-item" data-settings-page="appearance"><span>◐</span><span>ظاهر و نمایش</span><i>‹</i></button>
+          <div class="settings-menu-foot">NOTE · تنظیمات حساب و برنامه</div>
+        </aside>
+        <div class="settings-content">
+          <div class="settings-mobile-head"><button id="settingsMobileBack" type="button">→</button><b id="settingsMobileTitle">حساب کاربری من</b></div>
+          <section class="settings-page active" data-settings-content="account">
+            <h2>حساب کاربری من</h2><p class="settings-description">اطلاعات و دسترسی‌های حساب NOTE خود را مدیریت کن.</p>
+            <div class="settings-section-title">اطلاعات حساب</div>
+            <div class="setting-row"><div><div class="setting-label">نام نمایشی</div><div class="setting-value" id="settingsAccountName">—</div></div><button class="settings-inline-btn" id="settingsEditProfile" type="button">ویرایش پروفایل</button></div>
+            <div class="setting-row"><div><div class="setting-label">نام کاربری</div><div class="setting-value" id="settingsAccountUsername" dir="ltr">—</div></div></div>
+            <div class="setting-row"><div><div class="setting-label">ایمیل</div><div class="setting-value" id="settingsEmail">ثبت نشده</div></div></div>
+            <div class="setting-row"><div><div class="setting-label">تاریخ عضویت</div><div class="setting-value" id="settingsJoined">—</div></div></div>
+            <div class="settings-section-title">امنیت حساب</div>
+            <div class="settings-info">تغییر رمز عبور تا زمان اضافه‌شدن API امن تغییر رمز، از این صفحه قابل ثبت نیست.</div>
+            <div class="settings-section-title danger-title">مدیریت حساب</div>
+            <button id="logout" class="settings-danger-row" type="button"><span>خروج از حساب کاربری</span><i>‹</i></button>
+            <button class="settings-danger-row muted-action" type="button" disabled><span>غیرفعال‌سازی یا حذف حساب</span><small>به‌زودی</small></button>
+          </section>
+          <section class="settings-page" data-settings-content="privacy">
+            <h2>حریم خصوصی و امنیت</h2><p class="settings-description">کنترل کن چه کسانی بتوانند با تو تعامل داشته باشند.</p>
+            <div class="settings-section-title">مخاطبان و نوشته‌ها</div>
+            <label class="settings-toggle-row"><span><b>حساب خصوصی</b><small>فقط دنبال‌کننده‌ها بتوانند نوشته‌هایت را ببینند.</small></span><input type="checkbox" data-pref="privateAccount"><i></i></label>
+            <div class="settings-select-row"><label for="mentionPolicy">چه کسانی بتوانند منشن کنند؟</label><select id="mentionPolicy" data-pref="mentionPolicy"><option value="everyone">همه</option><option value="following">فقط دنبال‌شونده‌ها</option></select></div>
+            <div class="settings-select-row"><label for="replyPolicy">چه کسانی بتوانند پاسخ دهند؟</label><select id="replyPolicy" data-pref="replyPolicy"><option value="everyone">همه</option><option value="following">فقط دنبال‌شونده‌ها</option></select></div>
+            <div class="settings-section-title">مسدود و بی‌صداشده</div><div class="settings-info">مدیریت فهرست کاربران مسدودشده پس از اتصال قابلیت مسدودسازی به API فعال می‌شود.</div>
+            <button class="settings-save" data-save-settings type="button">ذخیره تنظیمات</button>
+          </section>
+          <section class="settings-page" data-settings-content="notifications">
+            <h2>اعلان‌ها</h2><p class="settings-description">نوع اعلان‌هایی را که می‌خواهی دریافت کنی انتخاب کن.</p>
+            <label class="settings-toggle-row"><span><b>پسندیدن‌ها</b><small>وقتی کسی نوشته‌ات را می‌پسندد.</small></span><input type="checkbox" data-pref="notifyLikes" checked><i></i></label>
+            <label class="settings-toggle-row"><span><b>بازنشرها</b><small>وقتی نوشته‌ات بازنشر می‌شود.</small></span><input type="checkbox" data-pref="notifyReposts" checked><i></i></label>
+            <label class="settings-toggle-row"><span><b>پاسخ‌ها</b><small>وقتی کسی به نوشته‌ات پاسخ می‌دهد.</small></span><input type="checkbox" data-pref="notifyReplies" checked><i></i></label>
+            <label class="settings-toggle-row"><span><b>دنبال‌کننده‌های جدید</b><small>وقتی حساب تازه‌ای دنبالت می‌کند.</small></span><input type="checkbox" data-pref="notifyFollows" checked><i></i></label>
+            <button class="settings-save" data-save-settings type="button">ذخیره تنظیمات</button>
+          </section>
+          <section class="settings-page" data-settings-content="appearance">
+            <h2>ظاهر و نمایش</h2><p class="settings-description">نمای NOTE را مطابق سلیقه خودت تنظیم کن. تغییرات فوراً اعمال و روی همین دستگاه ذخیره می‌شوند.</p>
+            <div class="settings-section-title">تم برنامه</div>
+            <div class="theme-options">
+              <button class="theme-choice" data-theme-choice="light" type="button"><span class="theme-preview light-preview">Aa</span><b>روشن</b></button>
+              <button class="theme-choice" data-theme-choice="dim" type="button"><span class="theme-preview dim-preview">Aa</span><b>تاریک ملایم</b></button>
+              <button class="theme-choice" data-theme-choice="dark" type="button"><span class="theme-preview dark-preview">Aa</span><b>مشکی خالص</b></button>
+            </div>
+            <div class="settings-section-title">رنگ تاکیدی</div>
+            <div class="accent-options"><button aria-label="آبی" data-accent="#1d9bf0" style="--swatch:#1d9bf0"></button><button aria-label="زرد" data-accent="#ffd400" style="--swatch:#ffd400"></button><button aria-label="صورتی" data-accent="#f91880" style="--swatch:#f91880"></button><button aria-label="بنفش" data-accent="#7856ff" style="--swatch:#7856ff"></button><button aria-label="نارنجی" data-accent="#ff7a00" style="--swatch:#ff7a00"></button><button aria-label="سبز" data-accent="#00ba7c" style="--swatch:#00ba7c"></button></div>
+            <div class="settings-section-title">اندازه نوشته‌ها</div><div class="font-preview"><b>NOTE User</b><p>این یک پیش‌نمایش از اندازه نوشته‌ها در برنامه NOTE است.</p></div>
+            <input id="fontSizeSetting" class="font-size-slider" type="range" min="0" max="4" step="1" value="2" aria-label="اندازه فونت">
+            <div class="font-size-labels"><span>خیلی کوچک</span><span>خیلی بزرگ</span></div>
+          </section>
+        </div>
       </div>
     </section>
     <section id="auth" class="panel">
@@ -113,6 +201,52 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 <div id="composeOverlay" class="compose-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="composeDialogTitle"><div class="compose-dialog"><div class="compose-dialog-head"><button id="closeCompose" type="button" aria-label="بستن">×</button><strong id="composeDialogTitle">نوشتن نوشته جدید</strong><span style="flex:1"></span><button id="submitCompose" type="button" style="width:auto;height:auto;padding:9px 18px;font-size:14px">انتشار</button></div><div id="composeModalContent"></div></div></div>
 <script>
 const $ = id => document.getElementById(id);
+
+const SETTINGS_PREFS_KEY="note_settings_preferences_v1";
+const SETTINGS_THEME_KEY="note_theme_v1";
+const SETTINGS_ACCENT_KEY="note_accent_v1";
+const SETTINGS_FONT_KEY="note_font_size_v1";
+const themePalettes={dark:{bg:"#000000",surface:"#16181c",hover:"#080808",text:"#e7e9ea",muted:"#71767b",border:"#2f3336"},dim:{bg:"#15202b",surface:"#192734",hover:"#1d2d3a",text:"#e7e9ea",muted:"#8899a6",border:"#38444d"},light:{bg:"#ffffff",surface:"#f7f9f9",hover:"#eff3f4",text:"#0f1419",muted:"#536471",border:"#eff3f4"}};
+function applyTheme(theme){
+ const p=themePalettes[theme]||themePalettes.dark,root=document.documentElement;
+ Object.entries(p).forEach(([k,v])=>root.style.setProperty("--"+k,v));
+ root.dataset.theme=theme;root.style.colorScheme=theme==="light"?"light":"dark";
+ document.body.style.background=p.bg;document.body.style.color=p.text;
+ document.querySelectorAll(".shell,header,main,.panel,#auth,#composer,.post,.settings-overlay,.settings-menu,.settings-content,.settings-mobile-head,#profileView,#profileEditor,.mobile-nav").forEach(el=>{el.style.backgroundColor=p.bg;el.style.color=p.text});
+ document.querySelectorAll(".side-card,.settings-info,.font-preview,.settings-select-row select").forEach(el=>el.style.backgroundColor=p.surface);
+ document.querySelectorAll(".theme-choice").forEach(el=>el.classList.toggle("active",el.dataset.themeChoice===theme));
+ localStorage.setItem(SETTINGS_THEME_KEY,theme);
+}
+function applyAccent(color){document.documentElement.style.setProperty("--blue",color);document.documentElement.style.setProperty("--blue2",color);document.querySelectorAll(".accent-options button").forEach(b=>b.classList.toggle("active",b.dataset.accent===color));localStorage.setItem(SETTINGS_ACCENT_KEY,color)}
+function applyFontSize(step){const sizes=[13,14,15,16,18],size=sizes[Math.max(0,Math.min(4,Number(step)||0))];document.documentElement.style.setProperty("--note-font-size",size+"px");document.documentElement.style.setProperty("--preview-font",size+"px");document.querySelectorAll(".post .body").forEach(el=>el.style.fontSize=size+"px");$("fontSizeSetting").value=String(step);localStorage.setItem(SETTINGS_FONT_KEY,String(step))}
+function loadSettingsPreferences(){
+ let prefs={};try{prefs=JSON.parse(localStorage.getItem(SETTINGS_PREFS_KEY)||"{}")}catch{}
+ document.querySelectorAll("[data-pref]").forEach(el=>{const key=el.dataset.pref;if(el.type==="checkbox")el.checked=prefs[key]??el.checked;else el.value=prefs[key]??el.value});
+ applyTheme(localStorage.getItem(SETTINGS_THEME_KEY)||"dark");applyAccent(localStorage.getItem(SETTINGS_ACCENT_KEY)||"#1d9bf0");applyFontSize(localStorage.getItem(SETTINGS_FONT_KEY)||2);
+}
+function saveSettingsPreferences(){
+ const prefs={};document.querySelectorAll("[data-pref]").forEach(el=>prefs[el.dataset.pref]=el.type==="checkbox"?el.checked:el.value);
+ localStorage.setItem(SETTINGS_PREFS_KEY,JSON.stringify(prefs));
+ const btn=document.querySelector("[data-settings-content].active [data-save-settings]");if(btn){btn.textContent="ذخیره شد";setTimeout(()=>btn.textContent="ذخیره تنظیمات",1400)}
+}
+function openSettingsPage(page="account"){
+ $("settingsOverlay").classList.remove("hidden");$("settingsOverlay").querySelector(".settings-layout").classList.remove("mobile-detail");
+ document.querySelectorAll(".settings-item").forEach(b=>b.classList.toggle("active",b.dataset.settingsPage===page));
+ document.querySelectorAll(".settings-page").forEach(s=>s.classList.toggle("active",s.dataset.settingsContent===page));
+ const titles={account:"حساب کاربری من",privacy:"حریم خصوصی و امنیت",notifications:"اعلان‌ها",appearance:"ظاهر و نمایش"};
+ $("settingsMobileTitle").textContent=titles[page]||titles.account;
+ if(matchMedia("(max-width:760px)").matches)$("settingsOverlay").querySelector(".settings-layout").classList.add("mobile-detail");
+ routeTo("#/settings/"+page);
+}
+document.querySelectorAll(".settings-item").forEach(b=>b.onclick=()=>openSettingsPage(b.dataset.settingsPage));
+$("settingsMobileBack").onclick=()=>{$("settingsOverlay").querySelector(".settings-layout").classList.remove("mobile-detail");routeTo("#/settings")};
+document.querySelectorAll("[data-save-settings]").forEach(b=>b.onclick=saveSettingsPreferences);
+document.querySelectorAll("[data-pref]").forEach(el=>el.addEventListener("change",saveSettingsPreferences));
+document.querySelectorAll("[data-theme-choice]").forEach(b=>b.onclick=()=>applyTheme(b.dataset.themeChoice));
+document.querySelectorAll("[data-accent]").forEach(b=>b.onclick=()=>applyAccent(b.dataset.accent));
+$("fontSizeSetting").oninput=e=>applyFontSize(e.target.value);
+$("settingsEditProfile").onclick=()=>{if(dataViewer){$("settingsOverlay").classList.add("hidden");openProfile(dataViewer.username).then(()=>$("editProfileButton").click())}};
+
 let mode = "login";
 function message(id,text){$(id).textContent=text||""}
 async function api(path,options={}) {
@@ -139,9 +273,9 @@ $("authForm").onsubmit=async e=>{
     $("password").value="";await refresh();
   }catch(err){message("authError",err.message)}
 };
-$("settingsButton").onclick=()=>{$("settingsOverlay").classList.remove("hidden");routeTo("#/settings")};
-$("closeSettings").onclick=()=>{if(location.hash==="#/settings")history.back();else $("settingsOverlay").classList.add("hidden")};
-$("settingsOverlay").onclick=e=>{if(e.target===$("settingsOverlay")){if(location.hash==="#/settings")history.back();else $("settingsOverlay").classList.add("hidden")}};
+$("settingsButton").onclick=()=>openSettingsPage("account");
+$("closeSettings").onclick=()=>{if(location.hash.startsWith("#/settings"))history.back();else $("settingsOverlay").classList.add("hidden")};
+$("settingsOverlay").onclick=e=>{if(e.target===$("settingsOverlay")){if(location.hash.startsWith("#/settings"))history.back();else $("settingsOverlay").classList.add("hidden")}};
 $("logout").onclick=async()=>{
   $("logout").disabled=true;
   try{await api("/logout",{method:"POST",body:"{}"});$("settingsOverlay").classList.add("hidden");await refresh()}
@@ -223,7 +357,7 @@ async function openProfile(username){
   }catch(e){alert(e.message)}
 }
 let dataViewer=null;
-$("myProfileButton").onclick=()=>dataViewer&&openProfile(dataViewer.username);
+
 $("profileBack").onclick=()=>{if(history.state&&history.state.note)history.back();else{routeTo("#/home");showMain();refresh()}};
 $("editProfileButton").onclick=()=>{
  const p=activeProfile;selectedAvatarData="";selectedCoverData="";
@@ -270,7 +404,7 @@ async function refresh(){
   try{const data=await api("/me");const loggedIn=!!data.user;dataViewer=data.user;
     const composerAvatar=$("composerAvatar");
     if(composerAvatar){composerAvatar.replaceChildren();if(loggedIn&&data.user.avatar_url){const image=document.createElement("img");image.src=data.user.avatar_url;image.alt="";composerAvatar.append(image)}else composerAvatar.textContent=(loggedIn?(data.user.display_name||data.user.username||"N"):"N").slice(0,1)}
-    $("auth").classList.toggle("hidden",loggedIn);$("composer").classList.toggle("hidden",!loggedIn);$("settingsButton").classList.toggle("hidden",!loggedIn);$("myProfileButton").classList.toggle("hidden",!loggedIn);
+    $("auth").classList.toggle("hidden",loggedIn);$("composer").classList.toggle("hidden",!loggedIn);$("settingsButton").classList.toggle("hidden",!loggedIn);
     $("currentUser").textContent=loggedIn?data.user.display_name:"";
     $("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("feed").parentElement.classList.remove("hidden");
     $("settingsDisplayName").textContent=loggedIn?(data.user.display_name||"—"):"—";
@@ -284,7 +418,7 @@ async function refresh(){
 function goHome(){routeTo("#/home");showMain();$("settingsOverlay").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(dataViewer)loadPosts()}
 function goCompose(){if(!dataViewer){$("auth").scrollIntoView({behavior:"smooth"});return}goHome();openComposeModal()}
 function goMyProfile(){if(dataViewer)openProfile(dataViewer.username);else $("auth").scrollIntoView({behavior:"smooth"})}
-function goSettings(){if(!dataViewer)return;$("settingsOverlay").classList.remove("hidden");routeTo("#/settings")}
+function goSettings(){if(!dataViewer)return;openSettingsPage("account")}
 ["navHome","mobileHome"].forEach(id=>$(id).onclick=goHome);
 ["navProfile","mobileProfile"].forEach(id=>$(id).onclick=goMyProfile);
 ["navSettings","mobileSettings"].forEach(id=>$(id).onclick=goSettings);
@@ -298,7 +432,7 @@ window.addEventListener("popstate",()=>{
  if(hash.startsWith("#/@")){const user=decodeURIComponent(hash.slice(3));if(user)openProfile(user);return}
  $("settingsOverlay").classList.add("hidden");showMain();
 });
-window.addEventListener("hashchange",()=>{if(location.hash==="#/home"){showMain();$("settingsOverlay").classList.add("hidden")}});
+window.addEventListener("hashchange",()=>{if(location.hash==="#/home"){showMain();$("settingsOverlay").classList.add("hidden")}else if(location.hash.startsWith("#/settings")){const pg=location.hash.split("/")[2]||"account";$("settingsOverlay").classList.remove("hidden");document.querySelectorAll(".settings-page").forEach(s=>s.classList.toggle("active",s.dataset.settingsContent===pg));document.querySelectorAll(".settings-item").forEach(b=>b.classList.toggle("active",b.dataset.settingsPage===pg));$("settingsOverlay").querySelector(".settings-layout").classList.toggle("mobile-detail",matchMedia("(max-width:760px)").matches&&!!location.hash.split("/")[2])}});
 if(!location.hash)history.replaceState({note:true},"","#/home");
 </script>
 </body>
