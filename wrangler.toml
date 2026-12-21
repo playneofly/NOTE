@@ -10,5 +10,5 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "note-db"
-database_id = "REPLACE_WITH_NOTE_DB_ID"
+database_id = "9e314505-1803-4f50-8c83-f49276fcd78d"
 migrations_dir = "migrations"
