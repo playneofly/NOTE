@@ -31,7 +31,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -45,13 +44,14 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Generate NOTE icons and splash assets
-        run: |
-          npm run icons
-          npx capacitor-assets generate --android
+      - name: Generate NOTE icon source assets
+        run: npm run icons
 
       - name: Create Android project
         run: npx cap add android
+
+      - name: Generate native Android icons and splash screen
+        run: npx capacitor-assets generate --android
 
       - name: Sync native project
         run: npx cap sync android
