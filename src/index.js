@@ -257,6 +257,7 @@ async function handleApi(request, env) {
     return json({ profile });
   }
 
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS follows (follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, following_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(follower_id,following_id), CHECK(follower_id<>following_id))").run();
   if (path.startsWith("/api/users/") && method === "GET") {
     const username = decodeURIComponent(path.slice("/api/users/".length)).trim().toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "نام کاربری نامعتبر است." }, 400);
@@ -287,6 +288,8 @@ async function handleApi(request, env) {
     if (target.id === viewer.id) return json({ error: "نمی‌توانید خودتان را دنبال کنید." }, 400);
     if (method === "POST") {
       await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, following_id) VALUES (?, ?)").bind(viewer.id, target.id).run();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS notifications (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, actor_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, type TEXT NOT NULL, post_id TEXT REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), read_at TEXT, UNIQUE(user_id,actor_id,type,post_id))").run();
+      await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,NULL)").bind(randomId(),target.id,viewer.id,"follow").run();
     } else {
       await env.DB.prepare("DELETE FROM follows WHERE follower_id=? AND following_id=?").bind(viewer.id, target.id).run();
     }
