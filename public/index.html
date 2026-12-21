@@ -382,7 +382,7 @@ async function openProfile(username){
     $("profileFollow").classList.toggle("hidden",!!p.is_me||!dataViewer);
     $("profileFollow").textContent=p.is_following?"دنبال‌شده":"دنبال‌کردن";
     const list=$("profilePosts");list.replaceChildren();
-    if(!data.posts.length){list.innerHTML='<div class="profile-empty">هنوز نوشته‌ای ندارد.</div>'}
+    if(data.posts_hidden){list.innerHTML='<div class="profile-empty">این حساب خصوصی است. برای دیدن نوشته‌ها باید دنبال‌کننده‌اش باشی.</div>'}else if(!data.posts.length){list.innerHTML='<div class="profile-empty">هنوز نوشته‌ای ندارد.</div>'}
     for(const post of data.posts){list.append(renderPostCard({...post,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url}))}
     routeTo("#/@"+encodeURIComponent(p.username));
   }catch(e){alert(e.message)}
