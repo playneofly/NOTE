@@ -53,6 +53,10 @@
     .profile-link{color:#555;font-size:13px;overflow-wrap:anywhere}
     .profile-editor{display:grid;gap:4px}.profile-editor label{margin-top:10px}
     .profile-editor textarea{min-height:80px}
+    .image-picker{display:grid;gap:8px;padding:12px;border:1px dashed #ccc;border-radius:12px}
+    .image-picker input{padding:8px;border:0}
+    .image-preview{max-width:100%;max-height:150px;object-fit:cover;border-radius:10px}
+    .image-help{font-size:11px;color:#777}
     .profile-name{font-size:20px;font-weight:800;margin-top:8px}
     .profile-handle{direction:ltr;text-align:right;color:#888;font-size:13px}
     .profile-empty{padding:30px;text-align:center;color:#888}
@@ -105,8 +109,8 @@
         <label for="editBio">بیوگرافی</label><textarea id="editBio" maxlength="160" placeholder="کمی درباره خودت بنویس..."></textarea>
         <label for="editLocation">موقعیت مکانی</label><input id="editLocation" maxlength="60" placeholder="مثلاً تهران">
         <label for="editWebsite">وب‌سایت</label><input id="editWebsite" type="url" maxlength="200" placeholder="https://example.com">
-        <label for="editAvatar">لینک تصویر پروفایل (HTTPS)</label><input id="editAvatar" type="url" placeholder="https://...">
-        <label for="editCover">لینک تصویر کاور (HTTPS)</label><input id="editCover" type="url" placeholder="https://...">
+        <label>عکس پروفایل</label><div class="image-picker"><input id="editAvatarFile" type="file" accept="image/*"><img id="avatarPreview" class="image-preview hidden" alt="پیش‌نمایش عکس پروفایل"><span class="image-help">عکس را مستقیم از گالری انتخاب کن.</span></div>
+        <label>تصویر بنر / کاور</label><div class="image-picker"><input id="editCoverFile" type="file" accept="image/*"><img id="coverPreview" class="image-preview hidden" alt="پیش‌نمایش بنر"><span class="image-help">تصویر کاور را از گالری انتخاب کن.</span></div>
         <div class="actions"><button type="submit">ذخیره تغییرات</button><button id="cancelProfileEdit" class="secondary" type="button">انصراف</button></div>
         <div id="profileError" class="error"></div>
       </form>
@@ -165,6 +169,37 @@ $("postForm").onsubmit=async e=>{
   catch(err){message("postError",err.message)}
 };
 let activeProfile=null;
+let selectedAvatarData="", selectedCoverData="";
+function imageFileToData(file,maxWidth,maxHeight,quality){
+  return new Promise((resolve,reject)=>{
+    if(!file || !file.type.startsWith("image/")) return reject(new Error("لطفاً یک فایل تصویری انتخاب کن."));
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error("خواندن تصویر ناموفق بود."));
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>reject(new Error("تصویر قابل خواندن نیست."));
+      img.onload=()=>{
+        const scale=Math.min(1,maxWidth/img.width,maxHeight/img.height);
+        const canvas=document.createElement("canvas");
+        canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+        canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL("image/webp",quality));
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+async function previewGalleryImage(inputId,previewId,kind,maxW,maxH,quality){
+  const file=$(inputId).files[0];if(!file)return;
+  try{
+    const data=await imageFileToData(file,maxW,maxH,quality);
+    if(kind==="avatar")selectedAvatarData=data;else selectedCoverData=data;
+    $(previewId).src=data;$(previewId).classList.remove("hidden");
+  }catch(error){alert(error.message)}
+}
+$("editAvatarFile").onchange=()=>previewGalleryImage("editAvatarFile","avatarPreview","avatar",512,512,.78);
+$("editCoverFile").onchange=()=>previewGalleryImage("editCoverFile","coverPreview","cover",1400,600,.76);
 function showMain(){ $("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("composer").classList.remove("hidden");$("feed").parentElement.classList.remove("hidden"); }
 async function openProfile(username){
   try{
@@ -196,13 +231,17 @@ let dataViewer=null;
 $("myProfileButton").onclick=()=>dataViewer&&openProfile(dataViewer.username);
 $("profileBack").onclick=()=>{history.replaceState(null,"",location.pathname);$("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("feed").parentElement.classList.remove("hidden");$("composer").classList.toggle("hidden",!dataViewer);refresh()};
 $("editProfileButton").onclick=()=>{
- const p=activeProfile;$("editDisplayName").value=p.display_name||"";$("editBio").value=p.bio||"";$("editLocation").value=p.location||"";$("editWebsite").value=p.website||"";$("editAvatar").value=p.avatar_url||"";$("editCover").value=p.cover_url||"";
+ const p=activeProfile;selectedAvatarData="";selectedCoverData="";
+ $("editDisplayName").value=p.display_name||"";$("editBio").value=p.bio||"";$("editLocation").value=p.location||"";$("editWebsite").value=p.website||"";
+ $("editAvatarFile").value="";$("editCoverFile").value="";
+ $("avatarPreview").classList.toggle("hidden",!p.avatar_url);if(p.avatar_url)$("avatarPreview").src=p.avatar_url;
+ $("coverPreview").classList.toggle("hidden",!p.cover_url);if(p.cover_url)$("coverPreview").src=p.cover_url;
  $("profileView").classList.add("hidden");$("profileEditor").classList.remove("hidden");
 };
 $("cancelProfileEdit").onclick=()=>{$("profileEditor").classList.add("hidden");$("profileView").classList.remove("hidden")};
 $("profileForm").onsubmit=async e=>{
  e.preventDefault();message("profileError","");
- try{await api("/profile",{method:"PUT",body:JSON.stringify({displayName:$("editDisplayName").value,bio:$("editBio").value,location:$("editLocation").value,website:$("editWebsite").value,avatarUrl:$("editAvatar").value,coverUrl:$("editCover").value})});await openProfile(dataViewer.username)}
+ try{await api("/profile",{method:"PUT",body:JSON.stringify({displayName:$("editDisplayName").value,bio:$("editBio").value,location:$("editLocation").value,website:$("editWebsite").value,avatarUrl:selectedAvatarData||activeProfile.avatar_url||"",coverUrl:selectedCoverData||activeProfile.cover_url||""})});await openProfile(dataViewer.username)}
  catch(err){message("profileError",err.message)}
 };
 $("profileFollow").onclick=async()=>{
