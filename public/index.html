@@ -97,7 +97,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 .compose-dialog #composer textarea{min-height:180px;font-size:16px}
 .post .avatar{width:40px;height:40px;min-width:40px}
 .post .body{font-size:14px;line-height:1.75}
-.post{position:relative;padding:15px 16px;border-bottom:1px solid var(--border);background:#000;transition:background .16s}.post:hover{background:#080808}.post-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:12px;max-width:440px}.post-action{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;min-width:42px}.post-action:hover{background:#1d9bf022;color:var(--blue)}.post-action.like.active,.post-action.like:hover{color:#f91880;background:#f9188018}.post-action.repost.active,.post-action.repost:hover{color:#00ba7c;background:#00ba7c18}.post-action.bookmark.active{color:var(--blue)}.post-action svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.post-action .count{font-size:11px;min-width:5px}.social-dialog{position:fixed;inset:0;z-index:90;background:#5b708366;display:grid;place-items:center;padding:16px}.social-dialog-card{width:min(100%,560px);max-height:85vh;overflow:auto;background:#000;border:1px solid var(--border);border-radius:18px;padding:18px}.social-list-item{padding:13px 15px;border-bottom:1px solid var(--border)}
+.post{position:relative;padding:15px 16px;border-bottom:1px solid var(--border);background:#000;transition:background .16s}.post:hover{background:#080808}.post-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:12px;max-width:440px}.post-action{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;min-width:42px}.post-action:hover{background:#1d9bf022;color:var(--blue)}.post-action.like.active,.post-action.like:hover{color:#f91880!important;background:#f9188018}.post-action.repost.active,.post-action.repost:hover{color:#00ba7c!important;background:#00ba7c18}.post-action.bookmark.active{color:var(--blue)!important;background:#1d9bf018}.post-action.active svg{stroke:currentColor}.post-action{transition:color .12s ease,background-color .12s ease,transform .12s ease}.post-action:active{transform:scale(.92)}.post-action svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.post-action .count{font-size:11px;min-width:5px}.social-dialog{position:fixed;inset:0;z-index:90;background:#5b708366;display:grid;place-items:center;padding:16px}.social-dialog-card{width:min(100%,560px);max-height:85vh;overflow:auto;background:#000;border:1px solid var(--border);border-radius:18px;padding:18px}.social-list-item{padding:13px 15px;border-bottom:1px solid var(--border)}
 .post-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0 0;max-width:520px}
 .post-action{width:100%;min-width:0;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 10px;border:1px solid transparent;border-radius:12px;background:transparent;color:#8b9298;font-size:12px;font-weight:600;transition:background .16s,color .16s,border-color .16s,transform .16s}
 .post-action:hover{background:#1d9bf018;border-color:#1d9bf033;color:#62b7f5}.post-action:active{transform:scale(.94)}
@@ -501,25 +501,11 @@ const postActionSync=new Map();
 function paintPostAction(postId,type,active,count){const selector='.post[data-post-id="'+CSS.escape(String(postId))+'"] .post-action.'+type;document.querySelectorAll(selector).forEach(x=>{x.classList.toggle("active",!!active);const c=x.querySelector(".count");if(c)c.textContent=count?String(count):""})}
 function togglePostAction(post,type,path,button){
  const key=String(post.id)+":"+type;let state=postActionSync.get(key);
- if(!state){state={baseActive:!!button.classList.contains("active"),baseCount:Number(button.querySelector(".count")?.textContent||0),desired:!!button.classList.contains("active"),running:false,timer:null};postActionSync.set(key,state)}
+ if(!state){state={baseActive:!!button.classList.contains("active"),baseCount:Number(button.querySelector(".count")?.textContent||0),desired:!!button.classList.contains("active"),running:false};postActionSync.set(key,state)}
  state.desired=!state.desired;
- const shownCount=Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1));
- paintPostAction(post.id,type,state.desired,shownCount);
- if(state.timer)clearTimeout(state.timer);
- if(state.running)return;
- state.timer=setTimeout(async()=>{
-  state.timer=null;state.running=true;
-  try{
-   while(state.desired!==state.baseActive){
-    const target=state.desired;
-    const result=await api(path+type,{method:"POST",body:"{}"});
-    state.baseActive=typeof result.active==="boolean"?result.active:target;
-    state.baseCount=Number(result.count)||0;
-    paintPostAction(post.id,type,state.desired,Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)));
-   }
-  }catch(err){state.desired=state.baseActive;paintPostAction(post.id,type,state.baseActive,state.baseCount);console.error("NOTE action failed:",err)}
-  finally{state.running=false;if(state.desired===state.baseActive&&!state.timer)postActionSync.delete(key)}
- },90);
+ const paint=()=>paintPostAction(post.id,type,state.desired,Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)));
+ paint();if(state.running)return;state.running=true;
+ (async()=>{try{while(state.desired!==state.baseActive){const target=state.desired;const result=await api(path+type,{method:"POST",body:"{}"});state.baseActive=typeof result.active==="boolean"?result.active:target;state.baseCount=Number.isFinite(Number(result.count))?Number(result.count):state.baseCount+(state.baseActive?1:-1);paint()}}catch(err){state.desired=state.baseActive;paintPostAction(post.id,type,state.baseActive,state.baseCount);console.error("NOTE action failed:",err);if(typeof showToast==="function")showToast(String(err?.message||"خطا در ثبت عملیات"))}finally{state.running=false;if(state.desired===state.baseActive)postActionSync.delete(key);else togglePostAction(post,type,path,button)}})();
 }
 function openReplyComposer(post,path){
  const overlay=document.createElement("div");overlay.className="social-dialog reply-dialog";
