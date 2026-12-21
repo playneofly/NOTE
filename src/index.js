@@ -147,6 +147,62 @@ async function handleApi(request, env) {
     return user ? json({ user }) : json({ user: null });
   }
 
+  if (path === "/api/profile" && method === "PUT") {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: "ابتدا وارد حساب شوید." }, 401);
+    const input = await request.json().catch(() => null);
+    if (!input) return json({ error: "درخواست نامعتبر است." }, 400);
+    const displayName = String(input.displayName ?? "").trim();
+    const bio = String(input.bio ?? "").trim();
+    const location = String(input.location ?? "").trim();
+    const website = String(input.website ?? "").trim();
+    const avatarUrl = String(input.avatarUrl ?? "").trim();
+    const coverUrl = String(input.coverUrl ?? "").trim();
+    if (displayName.length < 1 || displayName.length > 40) return json({ error: "نام نمایشی باید بین ۱ تا ۴۰ کاراکتر باشد." }, 400);
+    if (bio.length > 160) return json({ error: "بیوگرافی حداکثر ۱۶۰ کاراکتر است." }, 400);
+    if (location.length > 60) return json({ error: "موقعیت مکانی بیش از حد طولانی است." }, 400);
+    if (website.length > 200) return json({ error: "آدرس وب‌سایت بیش از حد طولانی است." }, 400);
+    for (const value of [avatarUrl, coverUrl, website]) {
+      if (value && (!/^https:\/\//i.test(value) || value.length > 500)) return json({ error: "لینک‌ها باید آدرس معتبر HTTPS باشند." }, 400);
+    }
+    await env.DB.prepare("UPDATE users SET display_name=?, bio=?, location=?, website=?, avatar_url=?, cover_url=?, updated_at=datetime('now') WHERE id=?")
+      .bind(displayName, bio, location, website, avatarUrl, coverUrl, user.id).run();
+    const profile = await env.DB.prepare("SELECT id, username, display_name, bio, location, website, avatar_url, cover_url, created_at FROM users WHERE id=?").bind(user.id).first();
+    return json({ profile });
+  }
+
+  if (path.startsWith("/api/users/") && method === "GET") {
+    const username = decodeURIComponent(path.slice("/api/users/".length)).trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "نام کاربری نامعتبر است." }, 400);
+    const viewer = await currentUser(request, env);
+    const profile = await env.DB.prepare(`
+      SELECT u.id, u.username, u.display_name, u.bio, u.location, u.website, u.avatar_url, u.cover_url, u.created_at,
+      (SELECT COUNT(*) FROM follows f WHERE f.following_id=u.id) AS followers_count,
+      (SELECT COUNT(*) FROM follows f WHERE f.follower_id=u.id) AS following_count,
+      (SELECT COUNT(*) FROM posts p WHERE p.user_id=u.id) AS posts_count,
+      CASE WHEN ? IS NOT NULL AND EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.following_id=u.id) THEN 1 ELSE 0 END AS is_following,
+      CASE WHEN ? = u.id THEN 1 ELSE 0 END AS is_me
+      FROM users u WHERE u.username=?`).bind(viewer?.id || null, viewer?.id || null, viewer?.id || null, username).first();
+    if (!profile) return json({ error: "کاربر پیدا نشد." }, 404);
+    const posts = await env.DB.prepare("SELECT id, body, created_at FROM posts WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT 50").bind(profile.id).all();
+    return json({ profile, posts: posts.results || [] });
+  }
+
+  if ((path.startsWith("/api/users/") && path.endsWith("/follow")) && (method === "POST" || method === "DELETE")) {
+    const viewer = await currentUser(request, env);
+    if (!viewer) return json({ error: "برای دنبال‌کردن وارد حساب شوید." }, 401);
+    const username = decodeURIComponent(path.slice("/api/users/".length, -"/follow".length)).trim().toLowerCase();
+    const target = await env.DB.prepare("SELECT id FROM users WHERE username=?").bind(username).first();
+    if (!target) return json({ error: "کاربر پیدا نشد." }, 404);
+    if (target.id === viewer.id) return json({ error: "نمی‌توانید خودتان را دنبال کنید." }, 400);
+    if (method === "POST") {
+      await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, following_id) VALUES (?, ?)").bind(viewer.id, target.id).run();
+    } else {
+      await env.DB.prepare("DELETE FROM follows WHERE follower_id=? AND following_id=?").bind(viewer.id, target.id).run();
+    }
+    return json({ ok: true, following: method === "POST" });
+  }
+
   if (path === "/api/posts" && method === "GET") {
     const user = await currentUser(request, env);
     if (!user) return json({ posts: [], authenticated: false });
