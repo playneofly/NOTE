@@ -58,6 +58,16 @@ async function handleApi(request, env) {
   const method = request.method;
 
   if (path === "/api/health" && method === "GET") return json({ ok: true, service: "NOTE API" });
+  if (path === "/api/diagnostics" && method === "GET") {
+    const checks = {};
+    for (const table of ["users", "sessions", "posts"]) {
+      try {
+        const found = await env.DB.prepare("SELECT name FROM sqlite_master WHERE name = ?").bind(table).first();
+        checks[table] = found ? "ok" : "missing";
+      } catch (error) { checks[table] = "error"; console.error("NOTE diagnostic", table, error); }
+    }
+    return json({ ok: Object.values(checks).every(v => v === "ok"), database: env.DB ? "bound" : "missing", tables: checks });
+  }
 
   if (path === "/api/register" && method === "POST") {
     const input = await request.json().catch(() => null);
@@ -78,6 +88,7 @@ async function handleApi(request, env) {
       console.error("NOTE register user insert failed:", error);
       return json({ error: "این یوزرنیم قبلاً ثبت شده است." }, 409);
     }
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
     const token = toBase64(crypto.getRandomValues(new Uint8Array(32)));
     await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
       .bind(await digest(token), id, Math.floor(Date.now() / 1000) + SESSION_TTL).run();
