@@ -112,10 +112,10 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
             <div class="setting-row"><div><div class="setting-label">ایمیل</div><div class="setting-value" id="settingsEmail">ثبت نشده</div></div></div>
             <div class="setting-row"><div><div class="setting-label">تاریخ عضویت</div><div class="setting-value" id="settingsJoined">—</div></div></div>
             <div class="settings-section-title">امنیت حساب</div>
-            <div class="settings-info">تغییر رمز عبور تا زمان اضافه‌شدن API امن تغییر رمز، از این صفحه قابل ثبت نیست.</div>
+            <form id="passwordChangeForm"><div class="settings-select-row"><label for="currentPassword">رمز عبور فعلی</label><input id="currentPassword" type="password" autocomplete="current-password" required></div><div class="settings-select-row"><label for="newPassword">رمز عبور جدید</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="settings-select-row"><label for="confirmNewPassword">تکرار رمز جدید</label><input id="confirmNewPassword" type="password" minlength="8" autocomplete="new-password" required></div><button class="settings-save" type="submit">تغییر رمز عبور</button><div id="passwordChangeMessage" class="muted" role="status"></div></form>
             <div class="settings-section-title danger-title">مدیریت حساب</div>
             <button id="logout" class="settings-danger-row" type="button"><span>خروج از حساب کاربری</span><i>‹</i></button>
-            <button class="settings-danger-row muted-action" type="button" disabled><span>غیرفعال‌سازی یا حذف حساب</span><small>به‌زودی</small></button>
+            <button id="deleteAccountButton" class="settings-danger-row" type="button"><span>حذف دائمی حساب</span><i>‹</i></button>
           </section>
           <section class="settings-page" data-settings-content="privacy">
             <h2>حریم خصوصی و امنیت</h2><p class="settings-description">کنترل کن چه کسانی بتوانند با تو تعامل داشته باشند.</p>
@@ -123,7 +123,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
             <label class="settings-toggle-row"><span><b>حساب خصوصی</b><small>فقط دنبال‌کننده‌ها بتوانند نوشته‌هایت را ببینند.</small></span><input type="checkbox" data-pref="privateAccount"><i></i></label>
             <div class="settings-select-row"><label for="mentionPolicy">چه کسانی بتوانند منشن کنند؟</label><select id="mentionPolicy" data-pref="mentionPolicy"><option value="everyone">همه</option><option value="following">فقط دنبال‌شونده‌ها</option></select></div>
             <div class="settings-select-row"><label for="replyPolicy">چه کسانی بتوانند پاسخ دهند؟</label><select id="replyPolicy" data-pref="replyPolicy"><option value="everyone">همه</option><option value="following">فقط دنبال‌شونده‌ها</option></select></div>
-            <div class="settings-section-title">مسدود و بی‌صداشده</div><div class="settings-info">مدیریت فهرست کاربران مسدودشده پس از اتصال قابلیت مسدودسازی به API فعال می‌شود.</div>
+            <div class="settings-section-title">مسدود و بی‌صداشده</div><div class="settings-select-row"><label for="blockUsername">مسدود کردن کاربر با یوزرنیم</label><div style="display:flex;gap:8px"><input id="blockUsername" placeholder="username" dir="ltr"><button id="addBlockButton" type="button">مسدود کن</button></div></div><div id="blockedUsersList" class="settings-info">در حال دریافت فهرست...</div>
             <button class="settings-save" data-save-settings type="button">ذخیره تنظیمات</button>
           </section>
           <section class="settings-page" data-settings-content="notifications">
@@ -189,7 +189,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
     </section>
     <section id="composer" class="panel hidden">
       <h1>چی تو ذهنته؟</h1>
-      <form id="postForm"><div class="compose-row"><div id="composerAvatar" class="compose-avatar" aria-hidden="true">N</div><div class="compose-field"><textarea id="postBody" maxlength="500" placeholder="چه چیزی در ذهنت می‌گذرد؟" required></textarea></div></div>
+      <form id="postForm"><div class="compose-row"><div id="composerAvatar" class="compose-avatar" aria-hidden="true">N</div><div class="compose-field"><div class="compose-identity"><b id="composerName"></b><small id="composerHandle" dir="ltr"></small></div><textarea id="postBody" maxlength="500" placeholder="چه چیزی در ذهنت می‌گذرد؟" required></textarea></div></div>
         <div class="actions"><span id="count" class="muted">۰ / ۵۰۰</span><span style="flex:1"></span><button type="submit">انتشار نوشته</button></div>
         <div id="postError" class="error"></div>
       </form>
@@ -198,7 +198,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
   </main>
 </div>
 <nav class="mobile-nav" aria-label="ناوبری موبایل"><button id="mobileHome" type="button" aria-label="خانه"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button><button id="mobileSearch" type="button" aria-label="جستجو"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button id="mobileSettings" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13a7 7 0 0 0 0-2l2-1-2-4-2 1a7 7 0 0 0-2-1l-.5-2h-4L10 6a7 7 0 0 0-2 1L6 6l-2 4 2 1a7 7 0 0 0 0 2l-2 1 2 4 2-1a7 7 0 0 0 2 1l.5 2h4l.5-2a7 7 0 0 0 2-1l2 1 2-4z"/></svg></button></nav><button class="mobile-fab" id="mobileCompose" type="button" aria-label="نوشتن نوشته"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-<div id="composeOverlay" class="compose-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="composeDialogTitle"><div class="compose-dialog"><div class="compose-dialog-head"><button id="closeCompose" type="button" aria-label="بستن">×</button><strong id="composeDialogTitle">نوشتن نوشته جدید</strong><span style="flex:1"></span><button id="submitCompose" type="button" style="width:auto;height:auto;padding:9px 18px;font-size:14px">انتشار</button></div><div id="composeModalContent"></div></div></div>
+<div id="composeOverlay" class="compose-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="composeDialogTitle"><div class="compose-dialog"><div class="compose-dialog-head"><button id="closeCompose" type="button" aria-label="بستن">×</button><span class="compose-dialog-spacer"></span><button id="submitCompose" type="button" style="width:auto;height:auto;padding:9px 18px;font-size:14px">انتشار</button></div><div id="composeModalContent"></div></div></div>
 <script>
 const $ = id => document.getElementById(id);
 
@@ -224,12 +224,22 @@ function loadSettingsPreferences(){
  document.querySelectorAll("[data-pref]").forEach(el=>{const key=el.dataset.pref;if(el.type==="checkbox")el.checked=prefs[key]??el.checked;else el.value=prefs[key]??el.value});
  applyTheme(localStorage.getItem(SETTINGS_THEME_KEY)||"dark");applyAccent(localStorage.getItem(SETTINGS_ACCENT_KEY)||"#1d9bf0");applyFontSize(localStorage.getItem(SETTINGS_FONT_KEY)||2);
 }
-function saveSettingsPreferences(){
+async function loadServerSettings(){
+ try{const data=await api("/settings");const s=data.settings||{};const map={privateAccount:!!s.is_private,mentionPolicy:s.mention_policy||"everyone",replyPolicy:s.reply_policy||"everyone",notifyLikes:!!s.notify_likes,notifyReposts:!!s.notify_reposts,notifyReplies:!!s.notify_replies,notifyFollows:!!s.notify_follows};document.querySelectorAll("[data-pref]").forEach(el=>{const key=el.dataset.pref;if(key in map){if(el.type==="checkbox")el.checked=map[key];else el.value=map[key]}})}catch(err){console.error("NOTE settings load:",err)}
+}
+async function loadBlockedUsers(){
+ try{const data=await api("/blocks");const host=$("blockedUsersList");host.replaceChildren();if(!data.blocks.length){host.textContent="هیچ کاربری مسدود نشده است.";return}for(const item of data.blocks){const row=document.createElement("div");row.className="setting-row";const label=document.createElement("span");label.textContent=(item.display_name||item.username)+" · @"+item.username;const btn=document.createElement("button");btn.className="settings-inline-btn";btn.textContent="رفع مسدودیت";btn.onclick=async()=>{try{await api("/blocks/"+encodeURIComponent(item.username),{method:"DELETE"});await loadBlockedUsers()}catch(e){alert(e.message)}};row.append(label,btn);host.append(row)}}catch(e){$("blockedUsersList").textContent=e.message}
+}
+$("addBlockButton").onclick=async()=>{const username=$("blockUsername").value.trim().replace(/^@/,"");if(!username)return;try{await api("/blocks",{method:"POST",body:JSON.stringify({username})});$("blockUsername").value="";await loadBlockedUsers()}catch(e){alert(e.message)}};
+$("passwordChangeForm").onsubmit=async e=>{e.preventDefault();const currentPassword=$("currentPassword").value,newPassword=$("newPassword").value;if(newPassword!==$("confirmNewPassword").value){$("passwordChangeMessage").textContent="تکرار رمز جدید یکسان نیست.";return}try{await api("/password",{method:"PUT",body:JSON.stringify({currentPassword,newPassword})});$("passwordChangeForm").reset();$("passwordChangeMessage").textContent="رمز عبور با موفقیت تغییر کرد."}catch(err){$("passwordChangeMessage").textContent=err.message}};
+$("deleteAccountButton").onclick=async()=>{const password=prompt("برای حذف دائمی حساب، رمز عبور فعلی را وارد کن:");if(password===null)return;if(!confirm("این کار برگشت‌پذیر نیست. تمام اطلاعات حساب و نوشته‌ها حذف می‌شوند. ادامه می‌دهی؟"))return;try{await api("/account",{method:"DELETE",body:JSON.stringify({password})});$("settingsOverlay").classList.add("hidden");await refresh()}catch(e){alert(e.message)}};
+async function saveSettingsPreferences(){
  const prefs={};document.querySelectorAll("[data-pref]").forEach(el=>prefs[el.dataset.pref]=el.type==="checkbox"?el.checked:el.value);
  localStorage.setItem(SETTINGS_PREFS_KEY,JSON.stringify(prefs));
+ try{await api("/settings",{method:"PUT",body:JSON.stringify({privateAccount:prefs.privateAccount,mentionPolicy:prefs.mentionPolicy,replyPolicy:prefs.replyPolicy,notifyLikes:prefs.notifyLikes,notifyReposts:prefs.notifyReposts,notifyReplies:prefs.notifyReplies,notifyFollows:prefs.notifyFollows})})}catch(err){alert("ذخیره تنظیمات انجام نشد: "+err.message);return}
  const btn=document.querySelector("[data-settings-content].active [data-save-settings]");if(btn){btn.textContent="ذخیره شد";setTimeout(()=>btn.textContent="ذخیره تنظیمات",1400)}
 }
-function openSettingsPage(page="account"){
+async function openSettingsPage(page="account"){
  $("settingsOverlay").classList.remove("hidden");$("settingsOverlay").querySelector(".settings-layout").classList.remove("mobile-detail");
  document.querySelectorAll(".settings-item").forEach(b=>b.classList.toggle("active",b.dataset.settingsPage===page));
  document.querySelectorAll(".settings-page").forEach(s=>s.classList.toggle("active",s.dataset.settingsContent===page));
@@ -237,6 +247,7 @@ function openSettingsPage(page="account"){
  $("settingsMobileTitle").textContent=titles[page]||titles.account;
  if(matchMedia("(max-width:760px)").matches)$("settingsOverlay").querySelector(".settings-layout").classList.add("mobile-detail");
  routeTo("#/settings/"+page);
+  await loadServerSettings();if(page==="privacy")await loadBlockedUsers();
 }
 document.querySelectorAll(".settings-item").forEach(b=>b.onclick=()=>openSettingsPage(b.dataset.settingsPage));
 $("settingsMobileBack").onclick=()=>{$("settingsOverlay").querySelector(".settings-layout").classList.remove("mobile-detail");routeTo("#/settings")};
@@ -283,6 +294,7 @@ $("logout").onclick=async()=>{
   catch(err){alert(err.message)}
   finally{$("logout").disabled=false}
 };
+$("postBody").onfocus=()=>{if(!$("composer").classList.contains("in-compose-modal"))openComposeModal()};
 $("postBody").oninput=()=>{$("count").textContent=$("postBody").value.length+" / ۵۰۰"};
 $("postForm").onsubmit=async e=>{
   e.preventDefault();message("postError","");
@@ -407,9 +419,11 @@ async function refresh(){
     if(composerAvatar){composerAvatar.replaceChildren();if(loggedIn&&data.user.avatar_url){const image=document.createElement("img");image.src=data.user.avatar_url;image.alt="";composerAvatar.append(image)}else composerAvatar.textContent=(loggedIn?(data.user.display_name||data.user.username||"N"):"N").slice(0,1)}
     $("auth").classList.toggle("hidden",loggedIn);$("composer").classList.toggle("hidden",!loggedIn);$("settingsButton").classList.toggle("hidden",!loggedIn);
     $("currentUser").textContent=loggedIn?data.user.display_name:"";
+    $("composerName").textContent=loggedIn?(data.user.display_name||""):"";$("composerHandle").textContent=loggedIn?"@"+data.user.username:"";
+    $("settingsAvatar").replaceChildren();if(loggedIn&&data.user.avatar_url){const si=document.createElement("img");si.src=data.user.avatar_url;si.alt="";$("settingsAvatar").append(si)}else $("settingsAvatar").textContent=(loggedIn?(data.user.display_name||data.user.username||"N"):"N").slice(0,1);
     $("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("feed").parentElement.classList.remove("hidden");
     $("settingsDisplayName").textContent=loggedIn?(data.user.display_name||"—"):"—";
-    $("settingsUsername").textContent=loggedIn?(data.user.username?"@"+data.user.username:"—"):"—";
+    $("settingsUsername").textContent=loggedIn?(data.user.username?"@"+data.user.username:"—"):"—";$("settingsAccountName").textContent=loggedIn?(data.user.display_name||"—"):"—";$("settingsAccountUsername").textContent=loggedIn?("@"+data.user.username):"—";
   }catch{$("auth").classList.remove("hidden");$("composer").classList.add("hidden")}
   await loadPosts();
   if(dataViewer && location.hash.startsWith("#/@")){const requested=decodeURIComponent(location.hash.slice(3));if(requested)await openProfile(requested)}
