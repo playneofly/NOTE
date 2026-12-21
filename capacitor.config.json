@@ -1,0 +1,16 @@
+{
+  "appId": "com.playneofly.note",
+  "appName": "NOTE",
+  "webDir": "www",
+  "server": {
+    "url": "https://note-api.alirezacxs89.workers.dev",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": [
+      "note-api.alirezacxs89.workers.dev"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
