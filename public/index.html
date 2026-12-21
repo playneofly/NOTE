@@ -273,7 +273,7 @@ async function openSettingsPage(page="overview",rootRoute=false){
  const titles={overview:"تنظیمات",account:"حساب کاربری من",privacy:"حریم خصوصی و امنیت",notifications:"اعلان‌ها",appearance:"ظاهر و نمایش"};
  $("settingsMobileTitle").textContent=titles[page]||titles.account;
  if(matchMedia("(max-width:760px)").matches)$("settingsOverlay").querySelector(".settings-layout").classList.add("mobile-detail");
- routeTo(rootRoute?"#/settings":"#/settings/"+page);
+ routeTo(rootRoute?"#/settings":"#/settings/"+page,true);
   await loadServerSettings();if(page==="privacy")await loadBlockedUsers();
 }
 document.querySelectorAll(".settings-item").forEach(b=>b.onclick=()=>openSettingsPage(b.dataset.settingsPage));document.querySelectorAll("[data-open-settings]").forEach(b=>b.onclick=()=>openSettingsPage(b.dataset.openSettings));
@@ -313,8 +313,8 @@ $("authForm").onsubmit=async e=>{
   }catch(err){message("authError",err.message)}
 };
 $("settingsButton").onclick=()=>openSettingsPage("overview",true);$("navNotifications")?.addEventListener("click",async()=>{try{const d=await api("/notifications");await api("/notifications",{method:"POST",body:"{}"});const o=document.createElement("div");o.className="social-dialog";const c=document.createElement("div");c.className="social-dialog-card";const t=document.createElement("h2");t.textContent="اعلان‌ها";c.append(t);const v={like:"نوشته‌ات را پسندید",repost:"نوشته‌ات را بازنشر کرد",reply:"به نوشته‌ات پاسخ داد",quote:"نوشته‌ات را نقل‌قول کرد"};for(const n of d.notifications){const x=document.createElement("div");x.className="social-list-item";x.textContent=(n.display_name||n.username)+" "+(v[n.type]||"با تو تعامل کرد");c.append(x)}const b=document.createElement("button");b.textContent="بستن";b.onclick=()=>o.remove();c.append(b);o.append(c);document.body.append(o)}catch(e){alert(e.message)}});$("navBookmarks")?.addEventListener("click",async()=>{try{const d=await api("/bookmarks");renderPosts(d.posts);routeTo("#/bookmarks")}catch(e){alert(e.message)}});$("navSearch")?.addEventListener("click",async()=>{const q=prompt("نام کاربر یا عبارت را جستجو کن:");if(!q)return;try{const d=await api("/search?q="+encodeURIComponent(q));const o=document.createElement("div");o.className="social-dialog";const c=document.createElement("div");c.className="social-dialog-card";const t=document.createElement("h2");t.textContent="نتایج جستجو";c.append(t);for(const u of d.users){const b=document.createElement("button");b.className="settings-inline-btn";b.textContent=(u.display_name||u.username)+" @"+u.username;b.onclick=()=>{o.remove();openProfile(u.username)};c.append(b)}for(const p of d.posts)c.append(renderPostCard(p));const x=document.createElement("button");x.textContent="بستن";x.onclick=()=>o.remove();c.append(x);o.append(c);document.body.append(o)}catch(e){alert(e.message)}});
-$("closeSettings").onclick=()=>{if(location.hash.startsWith("#/settings"))history.back();else $("settingsOverlay").classList.add("hidden")};
-$("settingsOverlay").onclick=e=>{if(e.target===$("settingsOverlay")){if(location.hash.startsWith("#/settings"))history.back();else $("settingsOverlay").classList.add("hidden")}};
+$("closeSettings").onclick=()=>{if(location.hash.startsWith("#/settings"))goHome();else $("settingsOverlay").classList.add("hidden")};
+$("settingsOverlay").onclick=e=>{if(e.target===$("settingsOverlay")){if(location.hash.startsWith("#/settings"))goHome();else $("settingsOverlay").classList.add("hidden")}};
 $("logout").onclick=async()=>{
   $("logout").disabled=true;
   try{await api("/logout",{method:"POST",body:"{}"});$("settingsOverlay").classList.add("hidden");await refresh()}
@@ -337,7 +337,7 @@ $("closeCompose").onclick=closeComposeModal;
 $("composeOverlay").onclick=e=>{if(e.target===$("composeOverlay"))closeComposeModal()};
 $("submitCompose").onclick=()=>$("postForm").requestSubmit();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("composeOverlay").classList.contains("hidden"))closeComposeModal()});
-function routeTo(hash){if(location.hash!==hash)history.pushState({note:true},"",hash)}
+function routeTo(hash,replace=false){if(location.hash!==hash){const method=replace?"replaceState":"pushState";history[method]({note:true},"",hash)}}
 let selectedAvatarData="", selectedCoverData="";
 function imageFileToData(file,maxWidth,maxHeight,quality){
   return new Promise((resolve,reject)=>{
@@ -463,7 +463,7 @@ async function refresh(){
 }
 
 // Navigation controls are presentation-only and reuse existing page/API handlers.
-function goHome(){routeTo("#/home");showMain();$("settingsOverlay").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(dataViewer)loadPosts()}
+function goHome(){routeTo("#/home",true);showMain();$("settingsOverlay").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(dataViewer)loadPosts()}
 function goCompose(){if(!dataViewer){$("auth").scrollIntoView({behavior:"smooth"});return}goHome();openComposeModal()}
 function goMyProfile(){if(dataViewer)openProfile(dataViewer.username);else $("auth").scrollIntoView({behavior:"smooth"})}
 function goSettings(){if(!dataViewer)return;openSettingsPage("overview",true)}
