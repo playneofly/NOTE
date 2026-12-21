@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#000000">\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n  <link rel="manifest" href="/manifest.webmanifest">\n  <link rel="icon" href="/icon.svg" type="image/svg+xml">\n  <link rel="apple-touch-icon" href="/icon.svg">
   <meta name="description" content="NOTE — نوشته‌های کوتاه، گفت‌وگوهای واقعی.">
   <title>NOTE</title>
   <style>
@@ -214,6 +214,12 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 .post-action{min-width:36px}
 #feed{border-top:0!important}
 @media(hover:hover){.post:hover{background:var(--hover)!important}}
+
+/* Standalone PWA install control */
+.install-app-btn{position:fixed;z-index:32;right:18px;bottom:calc(94px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:0 8px 26px #0008;cursor:pointer;transition:transform .18s,background .18s}
+.install-app-btn:active{transform:scale(.94)}.install-app-btn svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:761px){.install-app-btn{right:28px;bottom:28px}}
+@media(display-mode:standalone){.install-app-btn{display:none!important}}
 </style>
 </head>
 <body>
@@ -331,7 +337,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
     <section><h1 style="margin-bottom:15px">تازه‌ها</h1><div id="feed"><div class="empty">در حال دریافت نوشته‌ها...</div></div></section>
   </main>
 </div>
-<nav class="mobile-nav" aria-label="ناوبری موبایل"><button id="mobileHome" type="button" aria-label="خانه"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button><button id="mobileCompose" class="mobile-compose" type="button" aria-label="نوشتن نوشته"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="mobileSettings" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13a7 7 0 0 0 0-2l-2-1 2-4-4-2-2 2a7 7 0 0 0-2 0L10 5H6L5 9l-2 2 2 4 3-1 2 2 1 3h4l1-3 3-2 2 1 2-4z"/></svg></button></nav>
+<button id="installAppBtn" class="install-app-btn" type="button" aria-label="دانلود اپلیکیشن NOTE" title="دانلود اپلیکیشن"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg></button>\n<nav class="mobile-nav" aria-label="ناوبری موبایل"><button id="mobileHome" type="button" aria-label="خانه"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button><button id="mobileCompose" class="mobile-compose" type="button" aria-label="نوشتن نوشته"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="mobileSettings" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.76.55l-.05.07h-3.4l-.05-.07a1.7 1.7 0 0 0-1.76-.55l-.08.02-1.7-2.94.06-.06A1.7 1.7 0 0 0 9.6 15l-.08-.04v-3.4l.08-.04a1.7 1.7 0 0 0-.34-1.88l-.06-.06 1.7-2.94.08.02a1.7 1.7 0 0 0 1.76-.55l.05-.07h3.4l.05.07a1.7 1.7 0 0 0 1.76.55l.08-.02 1.7 2.94-.06.06A1.7 1.7 0 0 0 19.6 11l.08.04v3.4z"/></svg></button></nav>
 <div id="composeOverlay" class="compose-overlay hidden" role="dialog" aria-modal="true" aria-label="انتشار نوشته"><div class="compose-dialog"><div class="compose-dialog-head"><button id="closeCompose" type="button" aria-label="بستن">×</button><span class="compose-dialog-spacer"></span><button id="submitCompose" type="button" style="width:auto;height:auto;padding:9px 18px;font-size:14px">انتشار</button></div><div id="composeModalContent"></div></div></div>
 <script>
 const $ = id => document.getElementById(id);
@@ -647,6 +653,12 @@ window.addEventListener("popstate",()=>{
  $("settingsOverlay").classList.add("hidden");showMain();
 });
 window.addEventListener("hashchange",()=>{if(location.hash==="#/home"){showMain();$("settingsOverlay").classList.add("hidden")}else if(location.hash.startsWith("#/settings")){const pg=location.hash.split("/")[2]||"overview";$("settingsOverlay").classList.remove("hidden");document.querySelectorAll(".settings-page").forEach(s=>s.classList.toggle("active",s.dataset.settingsContent===pg));document.querySelectorAll(".settings-item").forEach(b=>b.classList.toggle("active",b.dataset.settingsPage===pg));$("settingsOverlay").querySelector(".settings-layout").classList.toggle("mobile-detail",matchMedia("(max-width:760px)").matches&&!!location.hash.split("/")[2])}});
+let noteInstallPrompt=null;
+const installBtn=$("installAppBtn");
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();noteInstallPrompt=event;if(installBtn)installBtn.hidden=false});
+window.addEventListener("appinstalled",()=>{noteInstallPrompt=null;if(installBtn)installBtn.hidden=true});
+if(installBtn){installBtn.addEventListener("click",async()=>{if(noteInstallPrompt){noteInstallPrompt.prompt();await noteInstallPrompt.userChoice;noteInstallPrompt=null;return}if(/iphone|ipad|ipod/i.test(navigator.userAgent)){alert("برای نصب NOTE، از منوی اشتراک‌گذاری مرورگر گزینه Add to Home Screen را بزنید.")}else{alert("برای نصب NOTE، از منوی مرورگر گزینه Install app یا Add to Home Screen را انتخاب کنید.")}});if(window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone)installBtn.hidden=true}
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(err=>console.warn("NOTE offline setup:",err)))}
 if(!location.hash)history.replaceState({note:true},"","#/home");
 </script>
 </body>
