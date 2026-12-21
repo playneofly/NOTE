@@ -257,7 +257,6 @@ async function handleApi(request, env) {
     return json({ profile });
   }
 
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS follows (follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, following_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(follower_id,following_id), CHECK(follower_id<>following_id))").run();
 
   if(path.startsWith("/api/users/")&&(path.endsWith("/followers")||path.endsWith("/following"))&&method==="GET"){
     const viewer=await currentUser(request,env);if(!viewer)return json({error:"ابتدا وارد حساب شوید."},401);
@@ -282,9 +281,6 @@ async function handleApi(request, env) {
       CASE WHEN ? = u.id THEN 1 ELSE 0 END AS is_me
       FROM users u WHERE u.username=?`).bind(viewer?.id || null, viewer?.id || null, viewer?.id || null, username).first();
     if (!profile) return json({ error: "کاربر پیدا نشد." }, 404);
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_likes (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id,post_id))").run();
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_reposts (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id,post_id))").run();
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_bookmarks (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id,post_id))").run();
     const privacy = await env.DB.prepare("SELECT is_private FROM user_settings WHERE user_id=?").bind(profile.id).first().catch(()=>null);
     const canSeePosts = !privacy?.is_private || profile.is_me || profile.is_following;
     const posts = canSeePosts ? await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url,(SELECT COUNT(*) FROM post_likes l WHERE l.post_id=p.id) AS likes_count,(SELECT COUNT(*) FROM post_reposts r WHERE r.post_id=p.id) AS reposts_count,(SELECT COUNT(*) FROM post_replies rp WHERE rp.post_id=p.id) AS replies_count,EXISTS(SELECT 1 FROM post_likes l WHERE l.post_id=p.id AND l.user_id=?) AS is_liked,EXISTS(SELECT 1 FROM post_reposts r WHERE r.post_id=p.id AND r.user_id=?) AS is_reposted,EXISTS(SELECT 1 FROM post_bookmarks b WHERE b.post_id=p.id AND b.user_id=?) AS is_bookmarked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id=? ORDER BY p.created_at DESC,p.rowid DESC LIMIT 50").bind(viewer.id,viewer.id,viewer.id,profile.id).all() : {results:[]};
@@ -301,7 +297,6 @@ async function handleApi(request, env) {
     if (target.id === viewer.id) return json({ error: "نمی‌توانید خودتان را دنبال کنید." }, 400);
     if (method === "POST") {
       await env.DB.prepare("INSERT OR IGNORE INTO follows (follower_id, following_id) VALUES (?, ?)").bind(viewer.id, target.id).run();
-      await env.DB.prepare("CREATE TABLE IF NOT EXISTS notifications (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, actor_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, type TEXT NOT NULL, post_id TEXT REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), read_at TEXT, UNIQUE(user_id,actor_id,type,post_id))").run();
       await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,NULL)").bind(randomId(),target.id,viewer.id,"follow").run();
     } else {
       await env.DB.prepare("DELETE FROM follows WHERE follower_id=? AND following_id=?").bind(viewer.id, target.id).run();
@@ -310,13 +305,6 @@ async function handleApi(request, env) {
   }
 
 
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS follows (follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, following_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(follower_id,following_id), CHECK(follower_id<>following_id))").run();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_likes (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id,post_id))").run();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_reposts (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id,post_id))").run();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_bookmarks (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id,post_id))").run();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_replies (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, body TEXT NOT NULL CHECK(length(body)<=500), created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_quotes (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, body TEXT NOT NULL CHECK(length(body)<=500), created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
-  await env.DB.prepare("CREATE TABLE IF NOT EXISTS notifications (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, actor_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, type TEXT NOT NULL, post_id TEXT REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), read_at TEXT, UNIQUE(user_id,actor_id,type,post_id))").run();
   const socialUser=await currentUser(request,env);
   const postParts=path.split("/");
   if(postParts.length===5&&postParts[1]==="api"&&postParts[2]==="posts"&&["like","repost","bookmark","reply","quote"].includes(postParts[4])){
