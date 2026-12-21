@@ -79,11 +79,13 @@ async function handleApi(request, env) {
     if (displayName.length < 1 || displayName.length > 40) return json({ error: "نام نمایشی باید حداکثر ۴۰ کاراکتر باشد." }, 400);
     if (password.length < 8 || password.length > 128) return json({ error: "رمز عبور باید حداقل ۸ کاراکتر باشد." }, 400);
     let stage = "password_salt";
+    let createdUserId = null;
     try {
       const salt = toBase64(crypto.getRandomValues(new Uint8Array(16)));
       stage = "password_hash";
       const passwordHash = await derivePassword(password, salt);
       const id = randomId();
+      createdUserId = id;
       stage = "insert_user";
       try {
         await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES (?, ?, ?, ?, ?)")
@@ -107,6 +109,13 @@ async function handleApi(request, env) {
       return json({ user: { id, username, display_name: displayName } }, 201, { "set-cookie": sessionCookie(token) });
     } catch (error) {
       const detail = String(error?.message || error).slice(0, 240);
+      if (createdUserId) {
+        try {
+          await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(createdUserId).run();
+        } catch (cleanupError) {
+          console.error("NOTE register rollback failed:", cleanupError);
+        }
+      }
       console.error("NOTE register failed at", stage, error);
       return json({ error: "خطای ثبت‌نام", stage, detail }, 500);
     }
