@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f7f5">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="NOTE — نوشته‌های کوتاه، گفت‌وگوهای واقعی.">
   <title>NOTE</title>
   <style>
@@ -143,7 +143,57 @@
       #postBody{min-height:112px}
     }
 
-  </style>
+  
+    :root{color-scheme:dark;--bg:#000;--card:#16181c;--hover:#1d1f23;--text:#e7e9ea;--muted:#71767b;--dim:#536471;--blue:#1d9bf0;--blue-hover:#1a8cd8;--green:#00ba7c;--pink:#f91880;--yellow:#ffd400;--border:#2f3336;--border-hover:#3e4144;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);background:var(--bg)}
+    html,body{background:var(--bg);color:var(--text);min-height:100%;margin:0}*{box-sizing:border-box}button,input,textarea{font:inherit}
+    .shell{max-width:1280px;min-height:100vh;margin:0 auto;background:var(--bg);border:0;box-shadow:none}
+    header{height:64px;padding:0 24px;position:sticky;top:0;z-index:20;background:#000000ef;backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+    .brand{font-size:29px;font-weight:900;letter-spacing:-1.7px;color:var(--text)}.sub{font-size:12px;color:var(--muted)}
+    main{max-width:600px;margin:0 auto;padding:0 0 90px}
+    .panel{border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;background:var(--bg);box-shadow:none}
+    h1{font-size:20px;line-height:24px;margin:0 0 16px;font-weight:800;color:var(--text)}.muted{color:var(--muted);font-size:13px;line-height:1.6}
+    label{display:block;color:var(--text);font-size:13px;font-weight:700;margin:14px 0 7px}
+    input,textarea{width:100%;border:1px solid transparent;border-radius:8px;padding:12px 14px;background:#202327;color:var(--text);outline:none}
+    input::placeholder,textarea::placeholder{color:var(--muted)}input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+    textarea{min-height:105px;resize:vertical;line-height:1.8}
+    button{border:0;border-radius:9999px;background:var(--blue);color:white;padding:8px 16px;cursor:pointer;font-weight:750;transition:background .2s,opacity .2s,transform .2s}
+    button:hover{background:var(--blue-hover)}button:disabled{opacity:.45;cursor:default}button.secondary{background:transparent;color:var(--text);border:1px solid var(--dim)}button.secondary:hover{background:var(--hover)}
+    .actions{display:flex;gap:10px;align-items:center;margin-top:13px}.tabs{display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+    .tabs button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:15px}.tabs button.active{background:transparent;color:var(--text);border-bottom:3px solid var(--blue)}
+    .post{padding:16px;border-bottom:1px solid var(--border);transition:background .2s}.post:hover{background:#ffffff08}
+    .post-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}.avatar{width:40px;height:40px;min-width:40px;border-radius:50%;background:#272c30;color:var(--text);display:grid;place-items:center;font-weight:800;overflow:hidden}
+    img.avatar{object-fit:cover}.name{font-size:15px;font-weight:750;color:var(--text);line-height:1.4}.handle{font-size:13px;color:var(--muted);direction:ltr}
+    .body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:15px;color:var(--text);padding-inline-start:52px}
+    .post-head .name:hover,.post-head .avatar:hover{color:var(--blue)}.error{color:var(--pink);font-size:13px;margin-top:10px}.hidden{display:none!important}
+    .top-actions{display:flex;gap:8px;align-items:center}.settings-trigger{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--text);border:0}.settings-trigger:hover{background:var(--hover)}
+    .settings-overlay{position:fixed;inset:0;background:#5b708366;z-index:40;display:grid;place-items:center;padding:18px}
+    .settings-card{width:min(100%,420px);background:#000;border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 0 15px #ffffff33}
+    .settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.settings-head h2{font-size:19px;margin:0}
+    .settings-close{width:34px;height:34px;padding:0;background:transparent;color:var(--text)}.setting-row{padding:13px 0;border-bottom:1px solid var(--border)}
+    .setting-label{font-size:12px;color:var(--muted);margin-bottom:5px}.setting-value{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+    .settings-logout{width:100%;margin-top:18px;background:#30151f;color:var(--pink)}
+    .profile-cover{height:200px;background:#16181c center/cover no-repeat;border-radius:0;position:relative;margin:-16px -16px 0}
+    .profile-back{margin-bottom:12px;background:#16181c!important;border:1px solid var(--border)!important;width:38px;height:38px;padding:0;font-size:20px}
+    .profile-edit-icon{position:absolute;top:14px;inset-inline-end:14px;width:42px;height:42px;padding:0;display:grid;place-items:center;background:#000b;border:1px solid #ffffff55;backdrop-filter:blur(12px);box-shadow:0 2px 12px #0008}
+    .profile-edit-icon:hover{background:var(--blue)}.profile-edit-icon svg{width:19px;height:19px;fill:currentColor}
+    .profile-actions{display:flex;gap:8px;justify-content:flex-start;margin:12px 0 0;min-height:42px}
+    .profile-avatar,.profile-avatar-fallback{width:112px;height:112px;border-radius:50%;object-fit:cover;background:#272c30;border:4px solid #000;margin-top:-62px;position:relative;z-index:1;display:block}
+    .profile-avatar-fallback{display:grid;place-items:center;font-size:34px;font-weight:800;color:var(--text)}
+    .profile-stats{display:flex;gap:20px;margin:16px 0;color:var(--muted);font-size:13px}.profile-stats b{color:var(--text)}
+    .profile-tabs{display:flex;border-bottom:1px solid var(--border);margin:18px -16px 0;padding:0 16px}
+    .profile-tabs button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:13px 5px}.profile-tabs button.active{color:var(--text);border-bottom:3px solid var(--blue)}
+    .profile-link{color:var(--blue);font-size:13px;overflow-wrap:anywhere}.profile-editor{display:grid;gap:4px}.profile-editor label{margin-top:10px}
+    .profile-editor textarea{min-height:80px}.image-picker{display:grid;gap:8px;padding:12px;border:1px dashed var(--dim);border-radius:12px;background:#101214}
+    .image-picker input{padding:8px;border:0}.image-preview{max-width:100%;max-height:150px;object-fit:cover;border-radius:12px}.image-help{font-size:11px;color:var(--muted)}
+    .profile-name{font-size:23px;font-weight:850;margin-top:8px}.profile-handle{direction:ltr;text-align:right;color:var(--muted);font-size:14px}
+    .profile-empty,.empty{padding:34px 12px;text-align:center;color:var(--muted);font-size:14px}
+    button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+    @media(min-width:1000px){main{border-inline:1px solid var(--border);min-height:calc(100vh - 64px)}}
+    @media(max-width:999px){main{max-width:600px;padding-bottom:82px}}
+    @media(max-width:600px){header{height:60px;padding:0 16px}main{padding:0 0 82px}.panel{border-radius:0;border-inline:0;padding:16px}.profile-cover{margin:-16px -16px 0;height:175px}.profile-avatar,.profile-avatar-fallback{width:96px;height:96px;margin-top:-54px}.body{padding-inline-start:0}.post{padding:15px 16px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+</style>
 </head>
 <body>
 <div class="shell">
@@ -173,9 +223,9 @@
       </form>
     </section>
     <section id="profileView" class="panel hidden">
-      <button id="profileBack" class="secondary" type="button">← بازگشت</button>
-      <div id="profileCover" class="profile-cover"></div>
-      <div class="profile-actions"><button id="profileFollow" class="hidden" type="button">دنبال‌کردن</button><button id="editProfileButton" class="secondary hidden" type="button">ویرایش پروفایل</button></div>
+      <button id="profileBack" class="secondary profile-back" type="button" aria-label="بازگشت">←</button>
+      <div id="profileCover" class="profile-cover"><button id="editProfileButton" class="profile-edit-icon hidden" type="button" aria-label="ویرایش پروفایل" title="ویرایش پروفایل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5Zm17-10a1 1 0 0 0 0-1.4l-2.1-2.1a1 1 0 0 0-1.4 0L15.8 4.7l3.5 3.5L21 6.5Z"/></svg></button></div>
+      <div class="profile-actions"><button id="profileFollow" class="hidden" type="button">دنبال‌کردن</button></div>
       <img id="profileAvatar" class="profile-avatar hidden" alt="تصویر پروفایل"><div id="profileAvatarFallback" class="profile-avatar-fallback">N</div>
       <div id="profileName" class="profile-name"></div><div id="profileHandle" class="profile-handle"></div>
       <p id="profileBio" class="muted"></p><div id="profileMeta" class="profile-link"></div>
@@ -250,6 +300,7 @@ $("postForm").onsubmit=async e=>{
   catch(err){message("postError",err.message)}
 };
 let activeProfile=null;
+function routeTo(hash){if(location.hash!==hash)history.pushState({note:true},"",hash)}
 let selectedAvatarData="", selectedCoverData="";
 function imageFileToData(file,maxWidth,maxHeight,quality){
   return new Promise((resolve,reject)=>{
@@ -305,21 +356,21 @@ async function openProfile(username){
     const list=$("profilePosts");list.replaceChildren();
     if(!data.posts.length){list.innerHTML='<div class="profile-empty">هنوز نوشته‌ای ندارد.</div>'}
     for(const post of data.posts){list.append(renderPostCard({...post,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url}))}
-    history.replaceState(null,"","#/@"+p.username);
+    routeTo("#/@"+encodeURIComponent(p.username));
   }catch(e){alert(e.message)}
 }
 let dataViewer=null;
 $("myProfileButton").onclick=()=>dataViewer&&openProfile(dataViewer.username);
-$("profileBack").onclick=()=>{history.replaceState(null,"",location.pathname);$("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("feed").parentElement.classList.remove("hidden");$("composer").classList.toggle("hidden",!dataViewer);refresh()};
+$("profileBack").onclick=()=>{if(history.state&&history.state.note)history.back();else{routeTo("#/home");showMain();refresh()}};
 $("editProfileButton").onclick=()=>{
  const p=activeProfile;selectedAvatarData="";selectedCoverData="";
  $("editDisplayName").value=p.display_name||"";$("editBio").value=p.bio||"";$("editLocation").value=p.location||"";$("editWebsite").value=p.website||"";
  $("editAvatarFile").value="";$("editCoverFile").value="";
  $("avatarPreview").classList.toggle("hidden",!p.avatar_url);if(p.avatar_url)$("avatarPreview").src=p.avatar_url;
  $("coverPreview").classList.toggle("hidden",!p.cover_url);if(p.cover_url)$("coverPreview").src=p.cover_url;
- $("profileView").classList.add("hidden");$("profileEditor").classList.remove("hidden");
+ $("profileView").classList.add("hidden");$("profileEditor").classList.remove("hidden");routeTo("#/@"+encodeURIComponent(p.username)+"/edit");
 };
-$("cancelProfileEdit").onclick=()=>{$("profileEditor").classList.add("hidden");$("profileView").classList.remove("hidden")};
+$("cancelProfileEdit").onclick=()=>{if(history.state&&history.state.note)history.back();else{$("profileEditor").classList.add("hidden");$("profileView").classList.remove("hidden")}};
 $("profileForm").onsubmit=async e=>{
  e.preventDefault();message("profileError","");
  try{await api("/profile",{method:"PUT",body:JSON.stringify({displayName:$("editDisplayName").value,bio:$("editBio").value,location:$("editLocation").value,website:$("editWebsite").value,avatarUrl:selectedAvatarData||activeProfile.avatar_url||"",coverUrl:selectedCoverData||activeProfile.cover_url||""})});await openProfile(dataViewer.username)}
@@ -364,6 +415,14 @@ async function refresh(){
   if(dataViewer && location.hash.startsWith("#/@")){const requested=decodeURIComponent(location.hash.slice(3));if(requested)await openProfile(requested)}
 }
 refresh();
+window.addEventListener("popstate",()=>{
+ const hash=location.hash;
+ if(hash.startsWith("#/@")&&hash.endsWith("/edit")){const user=decodeURIComponent(hash.slice(3,-5));openProfile(user).then(()=>{$("profileView").classList.add("hidden");$("profileEditor").classList.remove("hidden")});return}
+ if(hash.startsWith("#/@")){const user=decodeURIComponent(hash.slice(3));if(user)openProfile(user);return}
+ $("settingsOverlay").classList.add("hidden");showMain();
+});
+window.addEventListener("hashchange",()=>{if(location.hash==="#/home"){showMain();$("settingsOverlay").classList.add("hidden")}});
+if(!location.hash)history.replaceState({note:true},"","#/home");
 </script>
 </body>
 </html>
