@@ -162,9 +162,9 @@ async function handleApi(request, env) {
     if (bio.length > 160) return json({ error: "بیوگرافی حداکثر ۱۶۰ کاراکتر است." }, 400);
     if (location.length > 60) return json({ error: "موقعیت مکانی بیش از حد طولانی است." }, 400);
     if (website.length > 200) return json({ error: "آدرس وب‌سایت بیش از حد طولانی است." }, 400);
-    for (const value of [avatarUrl, coverUrl, website]) {
-      if (value && (!/^https:\/\//i.test(value) || value.length > 500)) return json({ error: "لینک‌ها باید آدرس معتبر HTTPS باشند." }, 400);
-    }
+    if (website && (!/^https:\/\//i.test(website) || website.length > 500)) return json({ error: "آدرس وب‌سایت باید HTTPS باشد." }, 400);
+    const validImage = value => !value || (value.length <= 700000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(value));
+    if (!validImage(avatarUrl) || !validImage(coverUrl)) return json({ error: "تصویر نامعتبر یا بیش از حد بزرگ است. تصویر را دوباره انتخاب کنید." }, 400);
     await env.DB.prepare("UPDATE users SET display_name=?, bio=?, location=?, website=?, avatar_url=?, cover_url=?, updated_at=datetime('now') WHERE id=?")
       .bind(displayName, bio, location, website, avatarUrl, coverUrl, user.id).run();
     const profile = await env.DB.prepare("SELECT id, username, display_name, bio, location, website, avatar_url, cover_url, created_at FROM users WHERE id=?").bind(user.id).first();
