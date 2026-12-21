@@ -258,6 +258,16 @@ async function handleApi(request, env) {
   }
 
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS follows (follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, following_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(follower_id,following_id), CHECK(follower_id<>following_id))").run();
+
+  if(path.startsWith("/api/users/")&&(path.endsWith("/followers")||path.endsWith("/following"))&&method==="GET"){
+    const viewer=await currentUser(request,env);if(!viewer)return json({error:"ابتدا وارد حساب شوید."},401);
+    const isFollowers=path.endsWith("/followers"),suffix=isFollowers?"/followers":"/following";
+    const username=decodeURIComponent(path.slice("/api/users/".length,-suffix.length)).toLowerCase();
+    const target=await env.DB.prepare("SELECT id FROM users WHERE username=?").bind(username).first();
+    if(!target)return json({error:"کاربر پیدا نشد."},404);
+    const sql=isFollowers?"SELECT u.username,u.display_name,u.avatar_url FROM follows f JOIN users u ON u.id=f.follower_id WHERE f.following_id=? ORDER BY f.created_at DESC LIMIT 100":"SELECT u.username,u.display_name,u.avatar_url FROM follows f JOIN users u ON u.id=f.following_id WHERE f.follower_id=? ORDER BY f.created_at DESC LIMIT 100";
+    const rows=await env.DB.prepare(sql).bind(target.id).all();return json({users:rows.results||[]});
+  }
   if (path.startsWith("/api/users/") && method === "GET") {
     const username = decodeURIComponent(path.slice("/api/users/".length)).trim().toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "نام کاربری نامعتبر است." }, 400);
