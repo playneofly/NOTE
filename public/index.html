@@ -176,6 +176,24 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
  .post-action.like:hover:not(.active),.post-action.repost:hover:not(.active),.post-action.bookmark:hover:not(.active){color:#8b9298;background:transparent}
  .post-action:active{opacity:.72;transform:scale(.96)}
 }
+
+.quote-dialog{z-index:111;backdrop-filter:blur(9px);background:#000a}
+.quote-compose-card{padding:0!important;overflow:hidden!important;border-radius:22px!important;box-shadow:0 24px 80px #000b}
+.quote-compose-head{height:58px;display:flex;align-items:center;gap:15px;padding:0 18px;border-bottom:1px solid var(--border)}
+.quote-compose-head strong{font-size:17px}
+.quote-close{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--text);font-size:28px;line-height:1}
+.quote-compose-input{display:block;width:100%;min-height:112px;resize:vertical;border:0!important;outline:none!important;background:transparent!important;color:var(--text)!important;font:inherit;font-size:17px;padding:18px}
+.quote-compose-input::placeholder{color:var(--muted)}
+.quoted-post-preview{margin:0 18px 16px;padding:13px;border:1px solid #3b4148;border-radius:16px;background:#080a0c;position:relative}
+.quoted-post-author{display:flex;align-items:center;gap:10px;font-size:14px}
+.quoted-post-author>div{display:grid;gap:2px}.quoted-post-author span{font-size:12px;color:var(--muted)}
+.quoted-post-avatar{width:34px;height:34px;object-fit:cover;border-radius:50%;background:#272c32;display:grid;place-items:center}
+.quoted-post-preview p{margin:9px 0 0 44px;color:var(--text);font-size:14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.quote-compose-foot{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 18px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}
+.quote-send{border:0;border-radius:999px;background:#1d9bf0;color:white;font-weight:700;padding:10px 24px;min-width:94px}.quote-send:disabled{opacity:.45}
+.post-action.like.active{color:#f91880!important;background:#f9188018!important}
+.post-action.repost.active{color:#00ba7c!important;background:#00ba7c18!important}
+.post-action.bookmark.active{color:var(--blue)!important;background:#1d9bf018!important}
 </style>
 </head>
 <body>
@@ -505,8 +523,27 @@ function togglePostAction(post,type,path,button){
  state.desired=!state.desired;
  const paint=()=>paintPostAction(post.id,type,state.desired,Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)));
  paint();if(state.running)return;state.running=true;
- (async()=>{try{while(state.desired!==state.baseActive){const target=state.desired;const result=await api(path+type,{method:"POST",body:"{}"});state.baseActive=typeof result.active==="boolean"?result.active:target;state.baseCount=Number.isFinite(Number(result.count))?Number(result.count):state.baseCount+(state.baseActive?1:-1);paint()}}catch(err){state.desired=state.baseActive;paintPostAction(post.id,type,state.baseActive,state.baseCount);console.error("NOTE action failed:",err);if(typeof showToast==="function")showToast(String(err?.message||"خطا در ثبت عملیات"))}finally{state.running=false;if(state.desired===state.baseActive)postActionSync.delete(key);else togglePostAction(post,type,path,button)}})();
+ (async()=>{try{while(state.desired!==state.baseActive){const target=state.desired;const result=await api(path+type,{method:"POST",body:"{}"});state.baseActive=typeof result.active==="boolean"?result.active:target;state.baseCount=Number.isFinite(Number(result.count))?Number(result.count):state.baseCount+(state.baseActive?1:-1);paint()}}catch(err){state.desired=state.baseActive;paintPostAction(post.id,type,state.baseActive,state.baseCount);console.error("NOTE action failed:",err);if(typeof showToast==="function")showToast(String(err?.message||"خطا در ثبت عملیات"))}finally{state.running=false;if(state.desired===state.baseActive)postActionSync.delete(key)}})();
 }
+
+function openQuoteComposer(post,path){
+ const overlay=document.createElement("div");overlay.className="social-dialog quote-dialog";
+ const card=document.createElement("section");card.className="social-dialog-card quote-compose-card";card.dir="rtl";
+ const head=document.createElement("header");head.className="quote-compose-head";
+ const close=document.createElement("button");close.type="button";close.className="quote-close";close.textContent="×";close.setAttribute("aria-label","بستن");close.onclick=()=>overlay.remove();
+ const title=document.createElement("strong");title.textContent="نقل‌قول";head.append(close,title);card.append(head);
+ const input=document.createElement("textarea");input.className="quote-compose-input";input.maxLength=500;input.rows=4;input.placeholder="نظرت را درباره این نوشته بنویس…";input.setAttribute("aria-label","متن نقل‌قول");card.append(input);
+ const original=document.createElement("article");original.className="quoted-post-preview";
+ const row=document.createElement("div");row.className="quoted-post-author";
+ const av=post.avatar_url?document.createElement("img"):document.createElement("span");if(post.avatar_url){av.src=post.avatar_url;av.alt=""}else av.textContent=(post.display_name||post.username||"؟").slice(0,1);av.className="quoted-post-avatar";
+ const meta=document.createElement("div");const name=document.createElement("b");name.textContent=post.display_name||post.username||"کاربر";const handle=document.createElement("span");handle.textContent=post.username?"@"+post.username:"";handle.dir="ltr";meta.append(name,handle);row.append(av,meta);
+ const body=document.createElement("p");body.textContent=post.body||"";original.append(row,body);card.append(original);
+ const foot=document.createElement("footer");foot.className="quote-compose-foot";const count=document.createElement("span");count.textContent="۰ / ۵۰۰";const send=document.createElement("button");send.type="button";send.className="quote-send";send.textContent="نقل‌قول";send.disabled=true;
+ input.addEventListener("input",()=>{count.textContent=new Intl.NumberFormat("fa-IR").format(input.value.length)+" / ۵۰۰";send.disabled=!input.value.trim()||input.value.length>500});
+ send.onclick=async()=>{const body=input.value.trim();if(!body||send.disabled)return;send.disabled=true;send.textContent="در حال انتشار…";try{await api(path+"quote",{method:"POST",body:JSON.stringify({body})});overlay.remove();await loadPosts()}catch(err){send.disabled=false;send.textContent="نقل‌قول";if(typeof showToast==="function")showToast(err.message);else alert(err.message)}};
+ foot.append(count,send);card.append(foot);overlay.append(card);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay);setTimeout(()=>input.focus(),40);
+}
+
 function openReplyComposer(post,path){
  const overlay=document.createElement("div");overlay.className="social-dialog reply-dialog";
  const card=document.createElement("section");card.className="social-dialog-card reply-card";card.dir="rtl";
@@ -542,7 +579,7 @@ function renderPostCard(post){
   const body=document.createElement("div");body.className="body";body.textContent=post.body||"";
   const actions=document.createElement("div");actions.className="post-actions";
   const path="/posts/"+encodeURIComponent(post.id)+"/";
-  const make=(type,label,count,active,symbol)=>{const b=document.createElement("button");b.type="button";b.className="post-action "+type+(active?" active":"");b.setAttribute("aria-label",label);b.innerHTML=symbol+'<span class="count">'+(Number(count)||"")+'</span>';b.onclick=async e=>{e.stopPropagation();if(type==="reply"){openReplyComposer(post,path);return}if(type==="quote"){const body=prompt("متن نقل‌قول را بنویس:");if(body===null||!body.trim())return;try{await api(path+"quote",{method:"POST",body:JSON.stringify({body:body.trim()})});await loadPosts()}catch(err){alert(err.message)}return}togglePostAction(post,type,path,b)};return b};
+  const make=(type,label,count,active,symbol)=>{const b=document.createElement("button");b.type="button";b.className="post-action "+type+(active?" active":"");b.setAttribute("aria-label",label);b.innerHTML=symbol+'<span class="count">'+(Number(count)||"")+'</span>';b.onclick=async e=>{e.stopPropagation();if(type==="reply"){openReplyComposer(post,path);return}if(type==="quote"){openQuoteComposer(post,path);return}togglePostAction(post,type,path,b)};return b};
   const ico=(p)=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
   actions.append(make("reply","پاسخ",post.replies_count,false,ico("M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8.5z")),make("repost","ری‌پست",post.reposts_count,!!post.is_reposted,ico("M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4m14-2v2a4 4 0 0 1-4 4H3")),make("like","پسندیدن",post.likes_count,!!post.is_liked,ico("M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z")),make("quote","نقل‌قول",0,false,ico("M10 11H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5v8zm11 0h-5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5v8z")),make("bookmark","ذخیره",0,!!post.is_bookmarked,ico("M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4z")));
   article.append(head,body,actions);return article;
