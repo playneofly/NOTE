@@ -31,7 +31,20 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 @media(max-width:1100px) and (min-width:761px){.shell{grid-template-columns:minmax(0,600px) 245px;grid-template-areas:"head nav" "feed nav";grid-template-rows:64px 1fr}.left-sidebar{display:none}.desktop-nav{padding-inline:10px}.nav-link{font-size:16px;gap:12px}}
 @media(max-width:760px){.shell{display:block;width:100%}header{height:60px;padding:0 14px}header .brand{font-size:24px}header .sub{font-size:10px}main{width:100%;max-width:none;padding:0 0 88px;border:0;min-height:calc(100vh - 60px)}.desktop-nav,.left-sidebar{display:none}main>section>h1{margin:20px 16px 0}.post{padding:15px 16px}.mobile-nav{position:fixed;z-index:30;bottom:0;inset-inline:0;height:60px;display:flex;align-items:center;justify-content:space-around;background:#000e;backdrop-filter:blur(16px);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}.mobile-nav button{width:48px;height:48px;padding:0;display:grid;place-items:center;background:transparent;color:var(--text)}.mobile-nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mobile-fab{display:grid;place-items:center;position:fixed;z-index:31;bottom:76px;inset-inline-end:18px;width:56px;height:56px;padding:0;border-radius:50%;box-shadow:0 4px 18px #1d9bf055;font-size:25px}.mobile-fab svg{width:24px;height:24px;stroke:white;fill:none;stroke-width:2}.profile-cover{min-height:116px;max-height:none}.profile-avatar,.profile-avatar-fallback{width:100px;height:100px;margin-top:-53px;margin-right:12px}#profileBack{top:60px;height:52px}#profileEditor{width:calc(100vw - 24px);max-height:84vh;padding:18px}#auth{margin:42px auto 24px;padding:24px 20px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-  </style>
+  .post{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important}
+.post-head{display:flex!important;align-items:center!important;flex-direction:row!important;width:100%;margin:0!important}
+.post .body{display:block!important;position:static!important;float:none!important;clear:both!important;width:auto!important;max-width:none!important;margin:9px 54px 0 0!important;padding:0!important;line-height:1.85}
+#composer{position:sticky;top:64px;z-index:12;background:#000f!important;backdrop-filter:blur(16px);border-bottom:1px solid var(--border);box-shadow:0 8px 18px #0008}
+#composer.in-compose-modal{position:static;top:auto;z-index:auto;box-shadow:none;backdrop-filter:none;border:0;padding:0}
+.compose-overlay{position:fixed;inset:0;z-index:70;display:grid;place-items:start center;padding:8vh 14px 20px;background:#5b708366;backdrop-filter:blur(5px)}
+.compose-dialog{width:min(100%,600px);max-height:84vh;overflow:auto;background:#000;border:1px solid var(--border);border-radius:20px;box-shadow:0 0 25px #ffffff20}
+.compose-dialog-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:12px 16px;background:#000e;backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.compose-dialog-head strong{font-size:17px;flex:1}
+.compose-dialog-head button{width:38px;height:38px;padding:0;background:transparent;color:var(--text);font-size:24px}
+.compose-dialog #composer h1{display:none}
+.compose-dialog #composer textarea{min-height:180px}
+@media(max-width:760px){#composer{top:60px}.compose-overlay{padding:7vh 10px 16px}.compose-dialog{max-height:86vh;border-radius:18px}.compose-dialog #composer textarea{min-height:150px}}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -97,6 +110,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
   </main>
 </div>
 <nav class="mobile-nav" aria-label="ناوبری موبایل"><button id="mobileHome" type="button" aria-label="خانه"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button><button id="mobileSearch" type="button" aria-label="جستجو"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button id="mobileProfile" type="button" aria-label="پروفایل"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button><button id="mobileSettings" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13a7 7 0 0 0 0-2l2-1-2-4-2 1a7 7 0 0 0-2-1l-.5-2h-4L10 6a7 7 0 0 0-2 1L6 6l-2 4 2 1a7 7 0 0 0 0 2l-2 1 2 4 2-1a7 7 0 0 0 2 1l.5 2h4l.5-2a7 7 0 0 0 2-1l2 1 2-4z"/></svg></button></nav><button class="mobile-fab" id="mobileCompose" type="button" aria-label="نوشتن نوشته"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="composeOverlay" class="compose-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="composeDialogTitle"><div class="compose-dialog"><div class="compose-dialog-head"><button id="closeCompose" type="button" aria-label="بستن">×</button><strong id="composeDialogTitle">نوشتن نوشته جدید</strong><span style="flex:1"></span><button id="submitCompose" type="button" style="width:auto;height:auto;padding:9px 18px;font-size:14px">انتشار</button></div><div id="composeModalContent"></div></div></div>
 <script>
 const $ = id => document.getElementById(id);
 let mode = "login";
@@ -137,10 +151,18 @@ $("logout").onclick=async()=>{
 $("postBody").oninput=()=>{$("count").textContent=$("postBody").value.length+" / ۵۰۰"};
 $("postForm").onsubmit=async e=>{
   e.preventDefault();message("postError","");
-  try{await api("/posts",{method:"POST",body:JSON.stringify({body:$("postBody").value})});$("postBody").value="";$("count").textContent="۰ / ۵۰۰";await loadPosts()}
+  try{await api("/posts",{method:"POST",body:JSON.stringify({body:$("postBody").value})});$("postBody").value="";$("count").textContent="۰ / ۵۰۰";closeComposeModal();await loadPosts()}
   catch(err){message("postError",err.message)}
 };
 let activeProfile=null;
+const composerHomeParent=$("composer").parentNode;
+const composerHomeNext=$("composer").nextSibling;
+function openComposeModal(){if(!dataViewer)return;$("composeModalContent").append($("composer"));$("composer").classList.add("in-compose-modal");$("composeOverlay").classList.remove("hidden");setTimeout(()=>$("postBody").focus(),60)}
+function closeComposeModal(){if(!$("composeOverlay"))return;$("composeOverlay").classList.add("hidden");$("composer").classList.remove("in-compose-modal");if(composerHomeNext&&composerHomeNext.parentNode===composerHomeParent)composerHomeParent.insertBefore($("composer"),composerHomeNext);else composerHomeParent.append($("composer"))}
+$("closeCompose").onclick=closeComposeModal;
+$("composeOverlay").onclick=e=>{if(e.target===$("composeOverlay"))closeComposeModal()};
+$("submitCompose").onclick=()=>$("postForm").requestSubmit();
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("composeOverlay").classList.contains("hidden"))closeComposeModal()});
 function routeTo(hash){if(location.hash!==hash)history.pushState({note:true},"",hash)}
 let selectedAvatarData="", selectedCoverData="";
 function imageFileToData(file,maxWidth,maxHeight,quality){
@@ -260,7 +282,7 @@ async function refresh(){
 
 // Navigation controls are presentation-only and reuse existing page/API handlers.
 function goHome(){routeTo("#/home");showMain();$("settingsOverlay").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(dataViewer)loadPosts()}
-function goCompose(){if(!dataViewer){$("auth").scrollIntoView({behavior:"smooth"});return}goHome();$("postBody").focus();$("composer").scrollIntoView({behavior:"smooth",block:"center"})}
+function goCompose(){if(!dataViewer){$("auth").scrollIntoView({behavior:"smooth"});return}goHome();openComposeModal()}
 function goMyProfile(){if(dataViewer)openProfile(dataViewer.username);else $("auth").scrollIntoView({behavior:"smooth"})}
 function goSettings(){if(!dataViewer)return;$("settingsOverlay").classList.remove("hidden");routeTo("#/settings")}
 ["navHome","mobileHome"].forEach(id=>$(id).onclick=goHome);
