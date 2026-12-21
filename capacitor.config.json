@@ -1,7 +1,7 @@
 {
   "appId": "com.playneofly.note",
   "appName": "NOTE",
-  "webDir": "www",
+  "webDir": "public",
   "server": {
     "url": "https://note-api.alirezacxs89.workers.dev",
     "cleartext": false,
