@@ -271,7 +271,11 @@ async function handleApi(request, env) {
       CASE WHEN ? = u.id THEN 1 ELSE 0 END AS is_me
       FROM users u WHERE u.username=?`).bind(viewer?.id || null, viewer?.id || null, viewer?.id || null, username).first();
     if (!profile) return json({ error: "کاربر پیدا نشد." }, 404);
-    const privacy = await env.DB.prepare("SELECT is_private FROM user_settings WHERE user_id=?").bind(profile.id).first().catch(()=>null);\n    const canSeePosts = !privacy?.is_private || profile.is_me || profile.is_following;\n    const posts = canSeePosts ? await env.DB.prepare("SELECT p.id, p.body, p.created_at, u.username, u.display_name, u.avatar_url FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id=? ORDER BY p.created_at DESC, p.rowid DESC LIMIT 50").bind(profile.id).all() : {results:[]};\n    profile.is_private = !!privacy?.is_private;\n    return json({ profile, posts: posts.results || [], posts_hidden: !canSeePosts });
+    const privacy = await env.DB.prepare("SELECT is_private FROM user_settings WHERE user_id=?").bind(profile.id).first().catch(()=>null);
+    const canSeePosts = !privacy?.is_private || profile.is_me || profile.is_following;
+    const posts = canSeePosts ? await env.DB.prepare("SELECT p.id, p.body, p.created_at, u.username, u.display_name, u.avatar_url FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id=? ORDER BY p.created_at DESC, p.rowid DESC LIMIT 50").bind(profile.id).all() : {results:[]};
+    profile.is_private = !!privacy?.is_private;
+    return json({ profile, posts: posts.results || [], posts_hidden: !canSeePosts });
   }
 
   if ((path.startsWith("/api/users/") && path.endsWith("/follow")) && (method === "POST" || method === "DELETE")) {
@@ -292,8 +296,8 @@ async function handleApi(request, env) {
   if (path === "/api/posts" && method === "GET") {
     const user = await currentUser(request, env);
     if (!user) return json({ posts: [], authenticated: false });
-    const rows = await env.DB.prepare(\
-      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url FROM posts JOIN users ON users.id = posts.user_id LEFT JOIN user_settings us ON us.user_id=users.id WHERE COALESCE(us.is_private,0)=0 OR users.id=? OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.following_id=users.id) ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"\
+    const rows = await env.DB.prepare(
+      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url FROM posts JOIN users ON users.id = posts.user_id LEFT JOIN user_settings us ON us.user_id=users.id WHERE COALESCE(us.is_private,0)=0 OR users.id=? OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.following_id=users.id) ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
     ).bind(user.id,user.id).all();
     return json({ posts: rows.results || [], authenticated: true });
   }
