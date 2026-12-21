@@ -194,6 +194,12 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 .post-action.like.active{color:#f91880!important;background:#f9188018!important}
 .post-action.repost.active{color:#00ba7c!important;background:#00ba7c18!important}
 .post-action.bookmark.active{color:var(--blue)!important;background:#1d9bf018!important}
+
+.quote-compose-row{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:start;padding:17px 18px 12px}
+.quote-compose-row .reply-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;overflow:hidden}
+.quote-compose-row .quote-compose-input{min-height:108px;padding:5px 0 12px;font-size:17px;line-height:1.9}
+.quoted-post-preview{margin:0 18px 16px 72px}
+@media(max-width:520px){.quoted-post-preview{margin-right:72px;margin-left:14px}}
 </style>
 </head>
 <body>
@@ -532,7 +538,7 @@ function openQuoteComposer(post,path){
  const head=document.createElement("header");head.className="quote-compose-head";
  const close=document.createElement("button");close.type="button";close.className="quote-close";close.textContent="×";close.setAttribute("aria-label","بستن");close.onclick=()=>overlay.remove();
  const title=document.createElement("strong");title.textContent="نقل‌قول";head.append(close,title);card.append(head);
- const input=document.createElement("textarea");input.className="quote-compose-input";input.maxLength=500;input.rows=4;input.placeholder="نظرت را درباره این نوشته بنویس…";input.setAttribute("aria-label","متن نقل‌قول");card.append(input);
+ const compose=document.createElement("div");compose.className="quote-compose-row";const mine=dataViewer?.avatar_url?document.createElement("img"):document.createElement("div");mine.className="reply-avatar";if(dataViewer?.avatar_url){mine.src=dataViewer.avatar_url;mine.alt="عکس پروفایل شما"}else mine.textContent=(dataViewer?.display_name||dataViewer?.username||"N").slice(0,1);const input=document.createElement("textarea");input.className="quote-compose-input";input.maxLength=500;input.rows=4;input.placeholder="نظرت را درباره این نوشته بنویس…";input.setAttribute("aria-label","متن نقل‌قول");compose.append(mine,input);card.append(compose);
  const original=document.createElement("article");original.className="quoted-post-preview";
  const row=document.createElement("div");row.className="quoted-post-author";
  const av=post.avatar_url?document.createElement("img"):document.createElement("span");if(post.avatar_url){av.src=post.avatar_url;av.alt=""}else av.textContent=(post.display_name||post.username||"؟").slice(0,1);av.className="quoted-post-avatar";
