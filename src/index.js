@@ -293,14 +293,75 @@ async function handleApi(request, env) {
     return json({ ok: true, following: method === "POST" });
   }
 
+
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS follows (follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, following_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(follower_id,following_id), CHECK(follower_id<>following_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_likes (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id,post_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_reposts (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id,post_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_bookmarks (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY(user_id,post_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_replies (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, body TEXT NOT NULL CHECK(length(body)<=500), created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS post_quotes (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, body TEXT NOT NULL CHECK(length(body)<=500), created_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS notifications (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, actor_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, type TEXT NOT NULL, post_id TEXT REFERENCES posts(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), read_at TEXT, UNIQUE(user_id,actor_id,type,post_id))").run();
+  const socialUser=await currentUser(request,env);
+  const postParts=path.split("/");
+  if(postParts.length===5&&postParts[1]==="api"&&postParts[2]==="posts"&&["like","repost","bookmark","reply","quote"].includes(postParts[4])){
+    if(!socialUser)return json({error:"برای انجام این کار ابتدا وارد حساب شوید."},401);
+    const postId=decodeURIComponent(postParts[3]),action=postParts[4];
+    const target=await env.DB.prepare("SELECT id,user_id FROM posts WHERE id=?").bind(postId).first();
+    if(!target)return json({error:"نوشته پیدا نشد."},404);
+    if(["like","repost","bookmark"].includes(action)){
+      const table=action==="like"?"post_likes":action==="repost"?"post_reposts":"post_bookmarks";
+      const found=await env.DB.prepare("SELECT 1 AS yes FROM "+table+" WHERE user_id=? AND post_id=?").bind(socialUser.id,postId).first();
+      const active=!found;
+      if(active)await env.DB.prepare("INSERT OR IGNORE INTO "+table+" (user_id,post_id) VALUES (?,?)").bind(socialUser.id,postId).run();
+      else await env.DB.prepare("DELETE FROM "+table+" WHERE user_id=? AND post_id=?").bind(socialUser.id,postId).run();
+      if(active&&target.user_id!==socialUser.id&&action!=="bookmark")await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,?)").bind(randomId(),target.user_id,socialUser.id,action,postId).run();
+      const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM "+table+" WHERE post_id=?").bind(postId).first();
+      return json({ok:true,active,count:count?.n||0});
+    }
+    const input=await request.json().catch(()=>({})),body=String(input?.body||"").trim();
+    if(!body||body.length>500)return json({error:"متن باید بین ۱ تا ۵۰۰ کاراکتر باشد."},400);
+    const id=randomId(),table=action==="reply"?"post_replies":"post_quotes";
+    await env.DB.prepare("INSERT INTO "+table+" (id,user_id,post_id,body) VALUES (?,?,?,?)").bind(id,socialUser.id,postId,body).run();
+    if(target.user_id!==socialUser.id)await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,?)").bind(randomId(),target.user_id,socialUser.id,action,postId).run();
+    return json({ok:true,id},201);
+  }
+  if(path==="/api/bookmarks"&&method==="GET"){
+    if(!socialUser)return json({error:"ابتدا وارد حساب شوید."},401);
+    const rows=await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url,1 AS is_bookmarked FROM post_bookmarks b JOIN posts p ON p.id=b.post_id JOIN users u ON u.id=p.user_id WHERE b.user_id=? ORDER BY b.created_at DESC LIMIT 100").bind(socialUser.id).all();
+    return json({posts:rows.results||[]});
+  }
+  if(path==="/api/notifications"&&(method==="GET"||method==="POST")){
+    if(!socialUser)return json({error:"ابتدا وارد حساب شوید."},401);
+    if(method==="POST"){await env.DB.prepare("UPDATE notifications SET read_at=datetime('now') WHERE user_id=? AND read_at IS NULL").bind(socialUser.id).run();return json({ok:true});}
+    const rows=await env.DB.prepare("SELECT n.id,n.type,n.post_id,n.created_at,n.read_at,u.username,u.display_name,u.avatar_url FROM notifications n JOIN users u ON u.id=n.actor_id WHERE n.user_id=? ORDER BY n.created_at DESC LIMIT 100").bind(socialUser.id).all();
+    const unread=await env.DB.prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read_at IS NULL").bind(socialUser.id).first();
+    return json({notifications:rows.results||[],unread:unread?.n||0});
+  }
+  if(path==="/api/search"&&method==="GET"){
+    if(!socialUser)return json({error:"ابتدا وارد حساب شوید."},401);
+    const q=(url.searchParams.get("q")||"").trim().slice(0,60);
+    if(!q)return json({users:[],posts:[]});
+    const term="%"+q.replace(/[%_]/g,"")+"%";
+    const users=await env.DB.prepare("SELECT id,username,display_name,avatar_url FROM users WHERE username LIKE ? OR display_name LIKE ? LIMIT 20").bind(term,term).all();
+    const posts=await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url FROM posts p JOIN users u ON u.id=p.user_id WHERE p.body LIKE ? ORDER BY p.created_at DESC LIMIT 30").bind(term).all();
+    return json({users:users.results||[],posts:posts.results||[]});
+  }
+  if(postParts.length===4&&postParts[1]==="api"&&postParts[2]==="posts"&&method==="GET"){
+    if(!socialUser)return json({error:"ابتدا وارد حساب شوید."},401);
+    const id=decodeURIComponent(postParts[3]);
+    const post=await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=?").bind(id).first();
+    if(!post)return json({error:"نوشته پیدا نشد."},404);
+    const replies=await env.DB.prepare("SELECT r.id,r.body,r.created_at,u.username,u.display_name,u.avatar_url FROM post_replies r JOIN users u ON u.id=r.user_id WHERE r.post_id=? ORDER BY r.created_at ASC").bind(id).all();
+    return json({post,replies:replies.results||[]});
+  }
   if (path === "/api/posts" && method === "GET") {
     const user = await currentUser(request, env);
     if (!user) return json({ posts: [], authenticated: false });
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_settings (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, is_private INTEGER NOT NULL DEFAULT 0, mention_policy TEXT NOT NULL DEFAULT 'everyone', reply_policy TEXT NOT NULL DEFAULT 'everyone', notify_likes INTEGER NOT NULL DEFAULT 1, notify_reposts INTEGER NOT NULL DEFAULT 1, notify_replies INTEGER NOT NULL DEFAULT 1, notify_follows INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_blocks (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, blocked_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (user_id, blocked_user_id), CHECK (user_id <> blocked_user_id))").run();
     const rows = await env.DB.prepare(
-      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url FROM posts JOIN users ON users.id = posts.user_id LEFT JOIN user_settings us ON us.user_id=users.id WHERE (COALESCE(us.is_private,0)=0 OR users.id=? OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.following_id=users.id)) AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.user_id=? AND b.blocked_user_id=users.id) OR (b.user_id=users.id AND b.blocked_user_id=?)) ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
-    ).bind(user.id,user.id,user.id,user.id).all();
+      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url, (SELECT COUNT(*) FROM post_likes l WHERE l.post_id=posts.id) AS likes_count, (SELECT COUNT(*) FROM post_reposts r WHERE r.post_id=posts.id) AS reposts_count, (SELECT COUNT(*) FROM post_replies rp WHERE rp.post_id=posts.id) AS replies_count, EXISTS(SELECT 1 FROM post_likes l WHERE l.post_id=posts.id AND l.user_id=?) AS is_liked, EXISTS(SELECT 1 FROM post_reposts r WHERE r.post_id=posts.id AND r.user_id=?) AS is_reposted, EXISTS(SELECT 1 FROM post_bookmarks b WHERE b.post_id=posts.id AND b.user_id=?) AS is_bookmarked FROM posts JOIN users ON users.id = posts.user_id LEFT JOIN user_settings us ON us.user_id=users.id WHERE (COALESCE(us.is_private,0)=0 OR users.id=? OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.following_id=users.id)) AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.user_id=? AND b.blocked_user_id=users.id) OR (b.user_id=users.id AND b.blocked_user_id=?)) ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
+    ).bind(user.id,user.id,user.id,user.id,user.id,user.id,user.id).all();
     return json({ posts: rows.results || [], authenticated: true });
   }
 
