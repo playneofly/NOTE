@@ -62,6 +62,87 @@
     .profile-empty{padding:30px;text-align:center;color:#888}
     .empty{text-align:center;padding:35px 10px;color:#888;font-size:14px}
     @media(max-width:520px){.shell{border:0}main{padding:18px}header{padding:0 18px}}
+  
+    /* NOTE visual refresh — clean, editorial social timeline */
+    :root{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;color:#0f1419;background:#f5f7f8;font-synthesis:none}
+    body{background:#f5f7f8;color:#0f1419}
+    .shell{max-width:1180px;min-height:100vh;margin:0 auto;background:#fff;border:0;box-shadow:0 0 45px #17202a0b}
+    header{height:76px;padding:0 30px;position:sticky;top:0;z-index:8;background:#ffffffed;backdrop-filter:blur(16px);border-bottom:1px solid #eff1f2}
+    .brand{font-size:30px;font-weight:900;letter-spacing:-1.8px;color:#111827}
+    .sub{font-size:12px;color:#8b98a5}
+    main{max-width:760px;margin:0 auto;padding:28px 30px 90px}
+    .panel{border:1px solid #e8edf0;border-radius:20px;padding:22px;margin-bottom:22px;background:#fff;box-shadow:0 3px 14px #17202a06}
+    h1{font-size:21px;letter-spacing:-.4px;margin:0 0 16px;font-weight:800}
+    .muted{color:#718096;font-size:13px;line-height:1.8}
+    input,textarea{border:1px solid #e2e8ed;border-radius:14px;padding:14px 16px;background:#fbfcfd;color:#0f1419;transition:border-color .18s,box-shadow .18s}
+    input:focus,textarea:focus{border-color:#1d9bf0;box-shadow:0 0 0 3px #1d9bf01a;outline:none}
+    textarea{min-height:118px;line-height:1.85}
+    button{border-radius:999px;background:#0f1419;color:#fff;padding:11px 20px;font-weight:750;transition:transform .15s,background .15s}
+    button:hover{background:#273340;transform:translateY(-1px)}
+    button.secondary{background:#eff3f5;color:#18212a}
+    button.secondary:hover{background:#e5ebef}
+    .actions{gap:10px;margin-top:16px}
+    .tabs{gap:6px;padding:4px;background:#f1f4f6;border-radius:999px}
+    .tabs button{border-radius:999px}
+    .tabs button.active{background:#0f1419;color:#fff}
+    .tabs button:not(.active){background:transparent;color:#66727d}
+    #composer{padding:24px;border-radius:22px}
+    #composer h1{font-size:22px}
+    #postBody{background:#fbfcfd;min-height:128px;font-size:16px}
+    #postForm .actions{align-items:center}
+    #postForm button{padding:13px 23px}
+    #feed{border-top:1px solid #edf0f2}
+    main>section>h1{margin:28px 0 14px}
+    .post{padding:20px 4px 19px;border-bottom:1px solid #edf0f2;transition:background .15s}
+    .post:hover{background:#fbfcfd}
+    .post-head{gap:12px;margin-bottom:12px}
+    .avatar{width:46px;height:46px;min-width:46px;border-radius:50%;background:#e8eef2;color:#344454;display:grid;place-items:center;font-size:16px;font-weight:800;overflow:hidden;border:1px solid #edf0f2}
+    img.avatar{object-fit:cover}
+    .name{font-size:15px;font-weight:800;color:#0f1419;line-height:1.5}
+    .handle{font-size:13px;color:#718096;margin-top:1px}
+    .body{font-size:15px;line-height:1.9;padding-inline-start:58px;color:#26323d}
+    .post-head .name:hover,.post-head .avatar:hover{color:#1688ce}
+    .profile-cover{height:210px;margin:-22px -22px 0;border-radius:20px 20px 0 0;background:#e8eef2 center/cover no-repeat;position:relative}
+    .profile-actions{margin:0 -2px 0;min-height:58px;align-items:center;justify-content:flex-start;direction:rtl}
+    .profile-avatar,.profile-avatar-fallback{width:112px;height:112px;border-radius:50%;object-fit:cover;background:#e8eef2;border:5px solid white;margin-top:-62px;position:relative;z-index:1;box-shadow:0 2px 10px #00000012}
+    .profile-avatar-fallback{display:grid;place-items:center;font-size:36px}
+    .profile-actions button{margin-top:8px}
+    #profileView{padding:22px;overflow:hidden}
+    #profileBack{border-radius:999px;padding:8px 15px;margin-bottom:12px}
+    .profile-name{font-size:23px;font-weight:850;margin-top:8px;letter-spacing:-.4px}
+    .profile-handle{font-size:14px;text-align:right;color:#718096;margin-top:2px}
+    #profileBio{font-size:14px;color:#354454;margin:12px 0 8px}
+    .profile-link{font-size:13px;color:#1688ce;display:flex;gap:8px;flex-wrap:wrap}
+    .profile-stats{display:flex;gap:22px;margin:18px 0;color:#718096;font-size:13px}
+    .profile-stats b{color:#0f1419;font-weight:850}
+    .profile-tabs{border-bottom:1px solid #edf0f2;margin:20px -22px 0;padding:0 22px}
+    .profile-tabs button{font-weight:750}
+    #profilePosts{margin:0 -4px}
+    #profilePosts .post{padding-inline:4px}
+    .profile-empty,.empty{padding:34px 12px;text-align:center;color:#8b98a5;font-size:14px}
+    .profile-editor{gap:5px}
+    .image-picker{border:1px dashed #cbd5dc;border-radius:14px;background:#fafcfd}
+    .settings-trigger{width:40px;height:40px;background:#f0f3f5;color:#273340}
+    .settings-card{border:1px solid #e8edf0;border-radius:22px;box-shadow:0 24px 80px #10182025}
+    .settings-logout{border-radius:999px}
+    .error{color:#c0392b}
+    @media(min-width:900px){main{max-width:760px;padding-top:34px}}
+    @media(max-width:600px){
+      .shell{width:100%;border:0}
+      header{height:66px;padding:0 17px}
+      main{padding:18px 15px 70px}
+      .panel{padding:17px;border-radius:18px;margin-bottom:17px}
+      #profileView{padding:17px}
+      .profile-cover{height:170px;margin:-17px -17px 0;border-radius:18px 18px 0 0}
+      .profile-avatar,.profile-avatar-fallback{width:94px;height:94px;margin-top:-52px}
+      .profile-name{font-size:21px}
+      .profile-stats{gap:16px;flex-wrap:wrap}
+      .body{padding-inline-start:0}
+      .post{padding:17px 2px}
+      #composer{padding:19px}
+      #postBody{min-height:112px}
+    }
+
   </style>
 </head>
 <body>
