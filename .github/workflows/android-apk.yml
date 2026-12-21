@@ -10,6 +10,8 @@ on:
       - "package-lock.json"
       - "scripts/**"
       - "public/icon.svg"
+      - "public/index.html"
+      - "public/manifest.webmanifest"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -62,11 +64,14 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
+      - name: Rename APK for direct download
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk NOTE.apk
+
       - name: Upload NOTE APK
         uses: actions/upload-artifact@v4
         with:
           name: NOTE-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: NOTE.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -77,5 +82,5 @@ jobs:
           name: NOTE Android (latest)
           prerelease: true
           make_latest: false
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: NOTE.apk
           fail_on_unmatched_files: true
