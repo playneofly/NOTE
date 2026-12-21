@@ -28,7 +28,7 @@ async function digest(value) {
 
 async function derivePassword(password, salt) {
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromBase64(salt), iterations: 210000, hash: "SHA-256" }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromBase64(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
   return toBase64(bits);
 }
 
@@ -148,10 +148,12 @@ async function handleApi(request, env) {
   }
 
   if (path === "/api/posts" && method === "GET") {
+    const user = await currentUser(request, env);
+    if (!user) return json({ posts: [], authenticated: false });
     const rows = await env.DB.prepare(
       "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name FROM posts JOIN users ON users.id = posts.user_id ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
     ).all();
-    return json({ posts: rows.results || [] });
+    return json({ posts: rows.results || [], authenticated: true });
   }
 
   if (path === "/api/posts" && method === "POST") {
