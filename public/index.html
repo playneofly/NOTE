@@ -221,14 +221,6 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 #feed{border-top:0!important}
 @media(hover:hover){.post:hover{background:var(--hover)!important}}
 
-/* Standalone PWA install control */
-.install-app-btn{position:fixed;z-index:32;right:18px;bottom:calc(94px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:0 8px 26px #0008;cursor:pointer;transition:transform .18s,background .18s}
-.install-app-btn:active{transform:scale(.94)}.install-app-btn svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:760px){
- .install-app-btn{left:calc(50% - 103px - 68px);right:auto;bottom:calc(19px + env(safe-area-inset-bottom));width:54px;height:54px;background:rgba(25,31,39,.92);border:1px solid #ffffff25;border-radius:50%;backdrop-filter:blur(22px);box-shadow:0 10px 28px #0008,inset 0 1px 0 #ffffff18}
-}
-@media(min-width:761px){.install-app-btn{right:28px;bottom:28px}}
-@media(display-mode:standalone){.install-app-btn{display:none!important}}
 </style>
 </head>
 <body>
@@ -346,7 +338,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
     <section><h1 style="margin-bottom:15px">تازه‌ها</h1><div id="feed"><div class="empty">در حال دریافت نوشته‌ها...</div></div></section>
   </main>
 </div>
-<a id="installAppBtn" class="install-app-btn" href="/download/NOTE.apk" aria-label="دانلود نسخه اندروید NOTE" title="دانلود اپ اندروید" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg></a>
+
 <nav class="mobile-nav" aria-label="ناوبری موبایل"><button id="mobileHome" type="button" aria-label="خانه"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button><button id="mobileCompose" class="mobile-compose" type="button" aria-label="نوشتن نوشته"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="mobileSettings" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 15 .1.1 1.1.9-1.2 2.1-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-2.4l-.3-1.5a7.8 7.8 0 0 1-1.8-1l-1.3.5-1.2-2.1 1.1-.9a7.3 7.3 0 0 1 0-2l-1.1-.9 1.2-2.1 1.4.5a7.8 7.8 0 0 1 1.7-1l.2-1.5h2.4l.3 1.5a7.8 7.8 0 0 1 1.8 1l1.3-.5 1.2 2.1-1.1.9a7.3 7.3 0 0 1 0 2Z" transform="translate(-1 -1)"/><circle cx="12" cy="12" r="9.2"/></svg></button></nav>
 <div id="composeOverlay" class="compose-overlay hidden" role="dialog" aria-modal="true" aria-label="انتشار نوشته"><div class="compose-dialog"><div class="compose-dialog-head"><button id="closeCompose" type="button" aria-label="بستن">×</button><span class="compose-dialog-spacer"></span><button id="submitCompose" type="button" style="width:auto;height:auto;padding:9px 18px;font-size:14px">انتشار</button></div><div id="composeModalContent"></div></div></div>
 <script>
@@ -663,8 +655,7 @@ window.addEventListener("popstate",()=>{
  $("settingsOverlay").classList.add("hidden");showMain();
 });
 window.addEventListener("hashchange",()=>{if(location.hash==="#/home"){showMain();$("settingsOverlay").classList.add("hidden")}else if(location.hash.startsWith("#/settings")){const pg=location.hash.split("/")[2]||"overview";$("settingsOverlay").classList.remove("hidden");document.querySelectorAll(".settings-page").forEach(s=>s.classList.toggle("active",s.dataset.settingsContent===pg));document.querySelectorAll(".settings-item").forEach(b=>b.classList.toggle("active",b.dataset.settingsPage===pg));$("settingsOverlay").querySelector(".settings-layout").classList.toggle("mobile-detail",matchMedia("(max-width:760px)").matches&&!!location.hash.split("/")[2])}});
-const installBtn=$("installAppBtn");
-if(installBtn){installBtn.setAttribute("href","https://github.com/playneofly/NOTE/releases/download/android-latest/NOTE.apk");installBtn.setAttribute("download","NOTE.apk");}
+
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(err=>console.warn("NOTE offline setup:",err)))}
 if(!location.hash)history.replaceState({note:true},"","#/home");
 </script>
