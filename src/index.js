@@ -1,0 +1,148 @@
+const SESSION_TTL = 60 * 60 * 24 * 30;
+const encoder = new TextEncoder();
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
+  });
+}
+
+function randomId() {
+  return crypto.randomUUID();
+}
+
+function toBase64(bytes) {
+  let binary = "";
+  for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function fromBase64(value) {
+  return Uint8Array.from(atob(value), c => c.charCodeAt(0));
+}
+
+async function digest(value) {
+  return toBase64(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
+}
+
+async function derivePassword(password, salt) {
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromBase64(salt), iterations: 210000, hash: "SHA-256" }, key, 256);
+  return toBase64(bits);
+}
+
+function cookieValue(request, name) {
+  const cookie = request.headers.get("Cookie") || "";
+  const item = cookie.split(";").map(v => v.trim()).find(v => v.startsWith(name + "="));
+  return item ? item.slice(name.length + 1) : null;
+}
+
+function sessionCookie(token, maxAge = SESSION_TTL) {
+  return `note_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
+}
+
+async function currentUser(request, env) {
+  const token = cookieValue(request, "note_session");
+  if (!token) return null;
+  const tokenHash = await digest(token);
+  const row = await env.DB.prepare(
+    "SELECT users.id, users.username, users.display_name FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?"
+  ).bind(tokenHash, Math.floor(Date.now() / 1000)).first();
+  return row || null;
+}
+
+async function handleApi(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method;
+
+  if (path === "/api/health" && method === "GET") return json({ ok: true, service: "NOTE API" });
+
+  if (path === "/api/register" && method === "POST") {
+    const input = await request.json().catch(() => null);
+    if (!input) return json({ error: "درخواست نامعتبر است." }, 400);
+    const username = String(input.username || "").trim().toLowerCase();
+    const displayName = String(input.displayName || "").trim();
+    const password = String(input.password || "");
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "یوزرنیم باید ۳ تا ۲۰ حرف انگلیسی، عدد یا _ باشد." }, 400);
+    if (displayName.length < 1 || displayName.length > 40) return json({ error: "نام نمایشی باید حداکثر ۴۰ کاراکتر باشد." }, 400);
+    if (password.length < 8 || password.length > 128) return json({ error: "رمز عبور باید حداقل ۸ کاراکتر باشد." }, 400);
+    const salt = toBase64(crypto.getRandomValues(new Uint8Array(16)));
+    const passwordHash = await derivePassword(password, salt);
+    const id = randomId();
+    try {
+      await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES (?, ?, ?, ?, ?)")
+        .bind(id, username, displayName, passwordHash, salt).run();
+    } catch {
+      return json({ error: "این یوزرنیم قبلاً ثبت شده است." }, 409);
+    }
+    const token = toBase64(crypto.getRandomValues(new Uint8Array(32)));
+    await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
+      .bind(await digest(token), id, Math.floor(Date.now() / 1000) + SESSION_TTL).run();
+    return json({ user: { id, username, display_name: displayName } }, 201, { "set-cookie": sessionCookie(token) });
+  }
+
+  if (path === "/api/login" && method === "POST") {
+    const input = await request.json().catch(() => null);
+    if (!input) return json({ error: "درخواست نامعتبر است." }, 400);
+    const username = String(input.username || "").trim().toLowerCase();
+    const password = String(input.password || "");
+    const user = await env.DB.prepare("SELECT id, username, display_name, password_hash, password_salt FROM users WHERE username = ?").bind(username).first();
+    if (!user || await derivePassword(password, user.password_salt) !== user.password_hash) {
+      return json({ error: "یوزرنیم یا رمز عبور اشتباه است." }, 401);
+    }
+    const token = toBase64(crypto.getRandomValues(new Uint8Array(32)));
+    await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
+      .bind(await digest(token), user.id, Math.floor(Date.now() / 1000) + SESSION_TTL).run();
+    return json({ user: { id: user.id, username: user.username, display_name: user.display_name } }, 200, { "set-cookie": sessionCookie(token) });
+  }
+
+  if (path === "/api/logout" && method === "POST") {
+    const token = cookieValue(request, "note_session");
+    if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await digest(token)).run();
+    return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
+  }
+
+  if (path === "/api/me" && method === "GET") {
+    const user = await currentUser(request, env);
+    return user ? json({ user }) : json({ user: null });
+  }
+
+  if (path === "/api/posts" && method === "GET") {
+    const rows = await env.DB.prepare(
+      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name FROM posts JOIN users ON users.id = posts.user_id ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
+    ).all();
+    return json({ posts: rows.results || [] });
+  }
+
+  if (path === "/api/posts" && method === "POST") {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: "برای انتشار نوشته ابتدا وارد شوید." }, 401);
+    const input = await request.json().catch(() => null);
+    const body = String(input?.body || "").trim();
+    if (!body || body.length > 500) return json({ error: "متن باید بین ۱ تا ۵۰۰ کاراکتر باشد." }, 400);
+    const id = randomId();
+    await env.DB.prepare("INSERT INTO posts (id, user_id, body) VALUES (?, ?, ?)").bind(id, user.id, body).run();
+    const post = await env.DB.prepare(
+      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name FROM posts JOIN users ON users.id = posts.user_id WHERE posts.id = ?"
+    ).bind(id).first();
+    return json({ post }, 201);
+  }
+
+  return json({ error: "یافت نشد." }, 404);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) {
+      try {
+        return await handleApi(request, env);
+      } catch (error) {
+        return json({ error: "خطای داخلی سرور." }, 500);
+      }
+    }
+    return env.ASSETS.fetch(request);
+  }
+};
