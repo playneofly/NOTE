@@ -124,6 +124,29 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 .image-picker .image-help:before{content:'＋';display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:#7654f626;color:#a994ff;font-size:20px}
 .image-preview{width:100%;max-height:180px;min-height:70px;object-fit:cover;border-radius:13px;background:#08090b}
 .crop-control{display:grid;gap:6px;padding:9px 2px 2px}.crop-control label{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}.crop-control input{width:100%;accent-color:#8b6cff}
+
+.reply-overlay{position:fixed;inset:0;z-index:1000;background:rgba(91,112,131,.42);backdrop-filter:blur(5px);display:flex;align-items:flex-start;justify-content:center;padding:8vh 14px 24px;overflow:auto}
+.reply-dialog{width:min(600px,100%);background:#000;color:#e7e9ea;border:1px solid #2f3336;border-radius:18px;box-shadow:0 12px 50px #0009;overflow:hidden;direction:rtl}
+.reply-dialog-head{height:54px;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid #2f3336;gap:14px}
+.reply-close{border:0;background:transparent;color:#e7e9ea;font-size:27px;width:36px;height:36px;border-radius:50%;cursor:pointer}.reply-close:hover{background:#1d1f23}
+.reply-dialog-title{font-size:17px;font-weight:800}
+.reply-context{padding:16px 16px 4px;position:relative}
+.reply-context:before{content:"";position:absolute;right:35px;top:66px;bottom:-5px;width:2px;background:#2f3336}
+.reply-context .post{border:0;padding:0;background:transparent}
+.reply-context .post-actions{display:none}
+.replying-label{font-size:13px;color:#71767b;margin:10px 0 0 0;padding-right:58px}
+.replying-label b{color:#1d9bf0;font-weight:500;direction:ltr;unicode-bidi:embed}
+.reply-compose{display:flex;gap:12px;padding:14px 16px 16px;align-items:flex-start}
+.reply-compose-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;object-fit:cover;background:#202327}
+.reply-compose-main{min-width:0;flex:1}
+.reply-compose textarea{width:100%;min-height:120px;resize:vertical;border:0;outline:0;background:transparent;color:#e7e9ea;font:400 18px/1.7 inherit;padding:7px 0}
+.reply-compose textarea::placeholder{color:#71767b}
+.reply-compose-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #2f3336;padding-top:12px;margin-top:8px}
+.reply-compose-hint{font-size:12px;color:#71767b}
+.reply-submit{border:0;border-radius:999px;background:#1d9bf0;color:white;font-weight:800;padding:9px 20px;cursor:pointer;min-width:100px}
+.reply-submit:disabled{opacity:.45;cursor:not-allowed}
+.reply-error{color:#f4212e;font-size:13px;margin-top:8px}
+@media(max-width:600px){.reply-overlay{padding:0;align-items:flex-start}.reply-dialog{min-height:100dvh;border-radius:0;border-left:0;border-right:0}.reply-compose textarea{min-height:35vh}}
 </style>
 </head>
 <body>
@@ -459,7 +482,7 @@ function renderPostCard(post){
   const body=document.createElement("div");body.className="body";body.textContent=post.body||"";
   const actions=document.createElement("div");actions.className="post-actions";
   const path="/posts/"+encodeURIComponent(post.id)+"/";
-  const make=(type,label,count,active,symbol)=>{const b=document.createElement("button");b.type="button";b.className="post-action "+type+(active?" active":"");b.setAttribute("aria-label",label);b.innerHTML=symbol+'<span class="count">'+(Number(count)||"")+'</span>';b.onclick=async e=>{e.stopPropagation();if(type==="reply"||type==="quote"){const body=prompt(type==="reply"?"پاسخت را بنویس:":"متن نقل‌قول را بنویس:");if(body===null||!body.trim())return;try{await api(path+type,{method:"POST",body:JSON.stringify({body:body.trim()})});if(type==="reply")await showThread(post.id);else await loadPosts()}catch(err){alert(err.message)}return}const key=String(post.id)+":"+type;window.__noteActionPending=window.__noteActionPending||new Set();if(window.__noteActionPending.has(key))return;window.__noteActionPending.add(key);const selector='.post[data-post-id="'+CSS.escape(String(post.id))+'"] .post-action.'+type;const cards=[...document.querySelectorAll(selector)];const oldActive=b.classList.contains("active"),oldCount=Number(b.querySelector(".count")?.textContent||0),next=!oldActive;cards.forEach(x=>{x.classList.toggle("active",next);const c=x.querySelector(".count");if(c)c.textContent=String(Math.max(0,oldCount+(next?1:-1))) });b.disabled=true;try{const result=await api(path+type,{method:"POST",body:"{}"});document.querySelectorAll(selector).forEach(x=>{x.classList.toggle("active",!!result.active);const c=x.querySelector(".count");if(c)c.textContent=result.count?String(result.count):""})}catch(err){document.querySelectorAll(selector).forEach(x=>{x.classList.toggle("active",oldActive);const c=x.querySelector(".count");if(c)c.textContent=oldCount?String(oldCount):""});alert(err.message)}finally{b.disabled=false;window.__noteActionPending.delete(key)}};return b};
+  const make=(type,label,count,active,symbol)=>{const b=document.createElement("button");b.type="button";b.className="post-action "+type+(active?" active":"");b.setAttribute("aria-label",label);b.innerHTML=symbol+'<span class="count">'+(Number(count)||"")+'</span>';b.onclick=async e=>{e.stopPropagation();if(type==="reply"){openReplyComposer(post,path);return}if(type==="quote"){const body=prompt("متن نقل‌قول را بنویس:");if(body===null||!body.trim())return;try{await api(path+"quote",{method:"POST",body:JSON.stringify({body:body.trim()})});await loadPosts()}catch(err){alert(err.message)}return}const key=String(post.id)+":"+type;window.__noteActionPending=window.__noteActionPending||new Set();if(window.__noteActionPending.has(key))return;window.__noteActionPending.add(key);const selector='.post[data-post-id="'+CSS.escape(String(post.id))+'"] .post-action.'+type;const cards=[...document.querySelectorAll(selector)];const oldActive=b.classList.contains("active"),oldCount=Number(b.querySelector(".count")?.textContent||0),next=!oldActive;cards.forEach(x=>{x.classList.toggle("active",next);const c=x.querySelector(".count");if(c)c.textContent=String(Math.max(0,oldCount+(next?1:-1))) });b.disabled=true;try{const result=await api(path+type,{method:"POST",body:"{}"});document.querySelectorAll(selector).forEach(x=>{x.classList.toggle("active",!!result.active);const c=x.querySelector(".count");if(c)c.textContent=result.count?String(result.count):""})}catch(err){document.querySelectorAll(selector).forEach(x=>{x.classList.toggle("active",oldActive);const c=x.querySelector(".count");if(c)c.textContent=oldCount?String(oldCount):""});alert(err.message)}finally{b.disabled=false;window.__noteActionPending.delete(key)}};return b};
   const ico=(p)=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
   actions.append(make("reply","پاسخ",post.replies_count,false,ico("M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8.5z")),make("repost","ری‌پست",post.reposts_count,!!post.is_reposted,ico("M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4m14-2v2a4 4 0 0 1-4 4H3")),make("like","پسندیدن",post.likes_count,!!post.is_liked,ico("M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z")),make("quote","نقل‌قول",0,false,ico("M10 11H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5v8zm11 0h-5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5v8z")),make("bookmark","ذخیره",0,!!post.is_bookmarked,ico("M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4z")));
   article.append(head,body,actions);return article;
