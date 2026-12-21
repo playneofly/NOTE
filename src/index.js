@@ -185,7 +185,7 @@ async function handleApi(request, env) {
       CASE WHEN ? = u.id THEN 1 ELSE 0 END AS is_me
       FROM users u WHERE u.username=?`).bind(viewer?.id || null, viewer?.id || null, viewer?.id || null, username).first();
     if (!profile) return json({ error: "کاربر پیدا نشد." }, 404);
-    const posts = await env.DB.prepare("SELECT id, body, created_at FROM posts WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT 50").bind(profile.id).all();
+    const posts = await env.DB.prepare("SELECT p.id, p.body, p.created_at, u.username, u.display_name, u.avatar_url FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id=? ORDER BY p.created_at DESC, p.rowid DESC LIMIT 50").bind(profile.id).all();
     return json({ profile, posts: posts.results || [] });
   }
 
@@ -208,7 +208,7 @@ async function handleApi(request, env) {
     const user = await currentUser(request, env);
     if (!user) return json({ posts: [], authenticated: false });
     const rows = await env.DB.prepare(
-      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name FROM posts JOIN users ON users.id = posts.user_id ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
+      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url FROM posts JOIN users ON users.id = posts.user_id ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
     ).all();
     return json({ posts: rows.results || [], authenticated: true });
   }
@@ -222,7 +222,7 @@ async function handleApi(request, env) {
     const id = randomId();
     await env.DB.prepare("INSERT INTO posts (id, user_id, body) VALUES (?, ?, ?)").bind(id, user.id, body).run();
     const post = await env.DB.prepare(
-      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name FROM posts JOIN users ON users.id = posts.user_id WHERE posts.id = ?"
+      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url FROM posts JOIN users ON users.id = posts.user_id WHERE posts.id = ?"
     ).bind(id).first();
     return json({ post }, 201);
   }
