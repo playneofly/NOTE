@@ -47,7 +47,7 @@ async function currentUser(request, env) {
   if (!token) return null;
   const tokenHash = await digest(token);
   const row = await env.DB.prepare(
-    "SELECT users.id, users.username, users.display_name, users.avatar_url FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?"
+    "SELECT users.id, users.username, users.display_name, users.avatar_url, users.created_at FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?"
   ).bind(tokenHash, Math.floor(Date.now() / 1000)).first();
   return row || null;
 }
@@ -296,6 +296,7 @@ async function handleApi(request, env) {
   if (path === "/api/posts" && method === "GET") {
     const user = await currentUser(request, env);
     if (!user) return json({ posts: [], authenticated: false });
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_settings (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, is_private INTEGER NOT NULL DEFAULT 0, mention_policy TEXT NOT NULL DEFAULT 'everyone', reply_policy TEXT NOT NULL DEFAULT 'everyone', notify_likes INTEGER NOT NULL DEFAULT 1, notify_reposts INTEGER NOT NULL DEFAULT 1, notify_replies INTEGER NOT NULL DEFAULT 1, notify_follows INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
     const rows = await env.DB.prepare(
       "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url FROM posts JOIN users ON users.id = posts.user_id LEFT JOIN user_settings us ON us.user_id=users.id WHERE COALESCE(us.is_private,0)=0 OR users.id=? OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.following_id=users.id) ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
     ).bind(user.id,user.id).all();
