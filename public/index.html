@@ -629,7 +629,7 @@ async function refresh(){
 }
 
 // Navigation controls are presentation-only and reuse existing page/API handlers.
-function goHome(){if(location.hash.startsWith("#/settings")){history.back();return}routeTo("#/home",true);showMain();$("settingsOverlay").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(dataViewer)loadPosts()}
+function goHome(){routeTo("#/home",true);$("settingsOverlay").classList.add("hidden");$("settingsOverlay").querySelector(".settings-layout").classList.remove("mobile-detail");showMain();window.scrollTo({top:0,behavior:"smooth"});if(dataViewer)loadPosts()}
 function goCompose(){if(!dataViewer){$("auth").scrollIntoView({behavior:"smooth"});return}goHome();openComposeModal()}
 function goMyProfile(){if(dataViewer)openProfile(dataViewer.username);else $("auth").scrollIntoView({behavior:"smooth"})}
 function goSettings(){if(!dataViewer)return;openSettingsPage("overview",true)}
