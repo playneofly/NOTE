@@ -15,13 +15,13 @@
   <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 :root{color-scheme:dark;--bg:#000;--surface:#16181c;--hover:#080808;--text:#e7e9ea;--muted:#71767b;--border:#2f3336;--blue:#1d9bf0;--blue2:#1a8cd8;--pink:#f91880;font-family:Vazirmatn,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;background:#000;color:var(--text)}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;color:var(--text)}body{padding-top:env(safe-area-inset-top,0px)}button,input,textarea{font:inherit}button{border:0;border-radius:999px;background:var(--blue);color:#fff;padding:9px 18px;font-weight:750;cursor:pointer;transition:.18s}button:hover{background:var(--blue2)}button:disabled{opacity:.45}button.secondary{background:transparent;color:var(--text);border:1px solid #536471}a{color:var(--blue)}.hidden{display:none!important}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;color:var(--text)}body{padding-top:max(24px,env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}.shell{min-height:calc(100dvh - max(24px,env(safe-area-inset-top,0px)))}header{top:max(24px,env(safe-area-inset-top,0px))}button,input,textarea{font:inherit}button{border:0;border-radius:999px;background:var(--blue);color:#fff;padding:9px 18px;font-weight:750;cursor:pointer;transition:.18s}button:hover{background:var(--blue2)}button:disabled{opacity:.45}button.secondary{background:transparent;color:var(--text);border:1px solid #536471}a{color:var(--blue)}.hidden{display:none!important}
 .shell{width:min(100%,1280px);min-height:100vh;margin:auto;display:grid;grid-template-columns:275px minmax(0,600px) 350px;grid-template-rows:64px 1fr;grid-template-areas:"left head nav" "left feed nav";direction:ltr;background:#000}
 header{grid-area:head;direction:rtl;height:64px;position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#000e;backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
 .brand{font-size:25px;font-weight:900;letter-spacing:-1.6px;direction:ltr}.sub{font-size:11px;color:var(--muted);margin-top:5px}.top-actions{display:flex;gap:8px;align-items:center}.settings-trigger{width:40px;height:40px;padding:0;background:transparent;color:var(--text);border:0;display:grid;place-items:center}.settings-trigger svg,.nav-link svg,.mobile-nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 main{grid-area:feed;direction:rtl;width:100%;max-width:600px;min-width:0;margin:0;padding:0 0 90px;border-inline:1px solid var(--border);min-height:calc(100vh - 64px)}
 .panel{border:0;border-radius:0;padding:16px;margin:0;background:#000;box-shadow:none}h1{font-size:20px;line-height:1.5;margin:0 0 14px;font-weight:800}.muted{color:var(--muted);font-size:13px;line-height:1.8}label{display:block;font-size:13px;font-weight:700;margin:14px 0 7px}
-input,textarea{width:100%;border:1px solid var(--border);border-radius:8px;padding:12px 14px;background:#202327!important;color:var(--text)!important;outline:none}input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}textarea{min-height:105px;resize:vertical;line-height:1.8}
+input,textarea{width:100%;border:1px solid var(--border);border-radius:8px;padding:12px 14px;background:#202327!important;color:var(--text)!important;outline:none}input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}textarea{min-height:105px;resize:vertical;line-height:1.8}#postBody,#postBody:focus,#postBody:focus-visible{outline:0!important;border:0!important;box-shadow:none!important;-webkit-appearance:none;appearance:none}
 #auth{width:min(calc(100% - 32px),430px);margin:clamp(35px,10vh,110px) auto;padding:28px;border:1px solid var(--border);border-radius:20px;background:#000}#auth>h1,#auth>p{text-align:center}.tabs{display:flex;margin:18px 0 16px;border-bottom:1px solid var(--border)}.tabs button{flex:1;background:transparent;color:var(--muted);border-radius:0;padding:14px 8px}.tabs button.active{color:var(--text);border-bottom:3px solid var(--blue)}#authForm .actions button{width:100%}
 #composer{padding:18px 16px;border:0;border-bottom:1px solid var(--border);background:#000}#composer .compose-row{display:flex;align-items:flex-start;gap:12px}#composer .compose-avatar{width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#272c30;color:#e7e9ea;font-weight:800}#composer .compose-avatar img{width:100%;height:100%;object-fit:cover}#composer .compose-field{flex:1;min-width:0}#composer h1{font-size:20px}#postBody{background:#000!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:116px;padding:8px 0;font-size:16px}#postBody:focus{box-shadow:none!important}#postForm .actions{display:flex;align-items:center;gap:12px;margin-top:10px}#count{font-variant-numeric:tabular-nums}
 main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var(--border)}.post{display:block;padding:16px;border:0;border-bottom:1px solid var(--border);background:#000;transition:background .16s;direction:rtl}.post:hover{background:#080808}.post-head{display:flex;align-items:center;gap:9px;margin:0 0 7px;min-width:0}.post-head>div:last-child{min-width:0}.avatar{width:42px;height:42px;min-width:42px;border-radius:50%;background:#272c30;color:var(--text);display:grid;place-items:center;font-size:15px;font-weight:800;overflow:hidden;border:0}img.avatar{object-fit:cover}.name{font-size:15px;font-weight:800;color:var(--text)}.handle{font-size:13px;color:var(--muted);direction:ltr;unicode-bidi:plaintext}.post .body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;font-size:15px;color:var(--text);padding:0;margin:0 54px 0 0}.post>div:not(.post-head){min-width:0}
@@ -233,7 +233,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 .post-action:active{transform:scale(.88)}
 .post-action.active svg{animation:note-action-pop .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes note-action-pop{0%{transform:scale(.72)}65%{transform:scale(1.16)}100%{transform:scale(1)}}
-.compose-overlay{place-items:center;padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+.settings-overlay,.social-dialog{padding-top:max(18px,calc(env(safe-area-inset-top) + 10px));padding-bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px));box-sizing:border-box}.compose-overlay{place-items:center;padding:max(18px,calc(env(safe-area-inset-top) + 10px)) 12px max(18px,calc(env(safe-area-inset-bottom) + 10px));overscroll-behavior:contain}
 .compose-overlay:not(.hidden){animation:note-overlay-in .2s ease-out both}
 .compose-dialog{width:min(100%,600px);height:min(760px,calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:none;display:flex;flex-direction:column;overflow:hidden;border-radius:26px;transform-origin:center;animation:note-dialog-in .28s cubic-bezier(.2,.8,.2,1) both}
 .compose-dialog-head{flex:0 0 auto;min-height:60px;padding:10px 16px}
@@ -579,17 +579,35 @@ $("profileFollow").onclick=async()=>{
 };
 
 const postActionSync=new Map();
-function paintPostAction(postId,type,active,count){const selector='.post[data-post-id="'+CSS.escape(String(postId))+'"] .post-action.'+type;document.querySelectorAll(selector).forEach(x=>{x.classList.toggle("active",!!active);const c=x.querySelector(".count");if(c)c.textContent=count?String(count):""})}
-function togglePostAction(post,type,path,button){
- const key=String(post.id)+":"+type;let state=postActionSync.get(key);
- if(!state){state={baseActive:!!button.classList.contains("active"),baseCount:Number(button.querySelector(".count")?.textContent||0),desired:!!button.classList.contains("active"),running:false};postActionSync.set(key,state)}
- state.desired=!state.desired;
- const paint=()=>paintPostAction(post.id,type,state.desired,Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)));
- paint();if(state.running)return;state.running=true;
- (async()=>{try{while(state.desired!==state.baseActive){const target=state.desired;const result=await api(path+type,{method:"POST",body:JSON.stringify({active:target})});state.baseActive=typeof result.active==="boolean"?result.active:target;state.baseCount=Number.isFinite(Number(result.count))?Number(result.count):state.baseCount+(state.baseActive?1:-1);paint()}}catch(err){state.desired=state.baseActive;paintPostAction(post.id,type,state.baseActive,state.baseCount);console.error("NOTE action failed:",err);if(typeof showToast==="function")showToast(String(err?.message||"خطا در ثبت عملیات"))}finally{state.running=false;if(state.desired===state.baseActive)postActionSync.delete(key)}})();
-}
-
-function openQuoteComposer(post,path){
+ const postActionFields={like:["is_liked","likes_count"],repost:["is_reposted","reposts_count"],bookmark:["is_bookmarked",null]};
+ function paintPostAction(postId,type,active,count){const selector='.post[data-post-id="'+CSS.escape(String(postId))+'"] .post-action.'+type;document.querySelectorAll(selector).forEach(x=>{x.classList.toggle("active",!!active);x.setAttribute("aria-pressed",active?"true":"false");const c=x.querySelector(".count");if(c)c.textContent=count?String(count):""})}
+ function togglePostAction(post,type,path){
+  const key=String(post.id)+":"+type,fields=postActionFields[type]||[];
+  let state=postActionSync.get(key);
+  if(!state){const active=!!post[fields[0]];state={baseActive:active,baseCount:fields[1]?Number(post[fields[1]]||0):0,desired:active,running:false};postActionSync.set(key,state)}
+  state.desired=!state.desired;
+  const shown=fields[1]?Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)):0;
+  paintPostAction(post.id,type,state.desired,shown);
+  if(state.running)return;
+  state.running=true;
+  (async()=>{try{
+   while(state.desired!==state.baseActive){
+    const target=state.desired;
+    const result=await api(path+type,{method:"POST",body:JSON.stringify({active:target})});
+    state.baseActive=typeof result.active==="boolean"?result.active:target;
+    if(fields[1])state.baseCount=Number.isFinite(Number(result.count))?Number(result.count):Math.max(0,state.baseCount+(state.baseActive?1:-1));
+    post[fields[0]]=state.baseActive;if(fields[1])post[fields[1]]=state.baseCount;
+    const pending=fields[1]?Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)):0;
+    paintPostAction(post.id,type,state.desired,pending);
+   }
+  }catch(err){
+   state.desired=state.baseActive;post[fields[0]]=state.baseActive;if(fields[1])post[fields[1]]=state.baseCount;
+   paintPostAction(post.id,type,state.baseActive,fields[1]?state.baseCount:0);
+   console.error("NOTE action failed:",err);if(typeof showToast==="function")showToast(String(err?.message||"خطا در ثبت عملیات"));
+  }finally{state.running=false;if(state.desired===state.baseActive)postActionSync.delete(key)}
+  })();
+ }
+ function openQuoteComposer(post,path){
  const overlay=document.createElement("div");overlay.className="social-dialog quote-dialog";
  const card=document.createElement("section");card.className="social-dialog-card quote-compose-card";card.dir="rtl";
  const head=document.createElement("header");head.className="quote-compose-head";
@@ -642,7 +660,7 @@ function renderPostCard(post){
   const body=document.createElement("div");body.className="body";body.textContent=post.body||"";
   const actions=document.createElement("div");actions.className="post-actions";
   const path="/posts/"+encodeURIComponent(post.id)+"/";
-  const make=(type,label,count,active,symbol)=>{const b=document.createElement("button");b.type="button";b.className="post-action "+type+(active?" active":"");b.setAttribute("aria-label",label);b.innerHTML=symbol+'<span class="count">'+(Number(count)||"")+'</span>';b.onclick=async e=>{e.stopPropagation();if(type==="reply"){openReplyComposer(post,path);return}if(type==="quote"){openQuoteComposer(post,path);return}togglePostAction(post,type,path,b)};return b};
+  const make=(type,label,count,active,symbol)=>{const sync=postActionSync.get(String(post.id)+":"+type);if(sync)active=sync.desired;const b=document.createElement("button");b.type="button";b.className="post-action "+type+(active?" active":"");b.setAttribute("aria-label",label);b.setAttribute("aria-pressed",active?"true":"false");b.innerHTML=symbol+'<span class="count">'+(Number(count)||"")+'</span>';b.onclick=e=>{e.stopPropagation();if(type==="reply"){openReplyComposer(post,path);return}if(type==="quote"){openQuoteComposer(post,path);return}togglePostAction(post,type,path)};return b};
   const ico=(p)=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
   actions.append(make("reply","پاسخ",post.replies_count,false,ico("M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8.5z")),make("repost","ری‌پست",post.reposts_count,!!post.is_reposted,ico("M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4m14-2v2a4 4 0 0 1-4 4H3")),make("like","پسندیدن",post.likes_count,!!post.is_liked,ico("M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z")),make("quote","نقل‌قول",0,false,ico("M10 11H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5v8zm11 0h-5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5v8z")),make("bookmark","ذخیره",0,!!post.is_bookmarked,ico("M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4z")));
   const content=document.createElement("div");content.className="post-content";content.append(head,body,actions);article.append(avatar,content);return article;
