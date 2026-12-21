@@ -493,7 +493,7 @@ function togglePostAction(post,type,path,button){
  paintPostAction(post.id,type,state.desired,Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)));
  if(state.running)return;
  state.running=true;
- (async()=>{try{while(state.desired!==state.baseActive){const result=await api(path+type,{method:"POST",body:"{}"});state.baseActive=!!result.active;state.baseCount=Number(result.count)||0;if(state.desired===state.baseActive){paintPostAction(post.id,type,state.baseActive,state.baseCount)}else{paintPostAction(post.id,type,state.desired,Math.max(0,state.baseCount+(state.desired?1:-1)))}}}catch(err){state.desired=state.baseActive;paintPostAction(post.id,type,state.baseActive,state.baseCount);alert(err.message)}finally{state.running=false;if(state.desired===state.baseActive)postActionSync.delete(key);else togglePostAction(post,type,path,button)}})();
+ (async()=>{try{while(state.desired!==state.baseActive){const result=await api(path+type,{method:"POST",body:"{}"});state.baseActive=!!result.active;state.baseCount=Number(result.count)||0;if(state.desired===state.baseActive){paintPostAction(post.id,type,state.baseActive,state.baseCount)}else{paintPostAction(post.id,type,state.desired,Math.max(0,state.baseCount+(state.desired?1:-1)))}}}catch(err){state.desired=state.baseActive;paintPostAction(post.id,type,state.baseActive,state.baseCount);alert(err.message)}finally{state.running=false;if(state.desired===state.baseActive)postActionSync.delete(key)}})();
 }
 function openReplyComposer(post,path){
  const overlay=document.createElement("div");overlay.className="social-dialog reply-dialog";
