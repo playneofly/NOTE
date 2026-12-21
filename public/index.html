@@ -80,6 +80,23 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 .settings-mobile-head{display:none}.settings-page{display:none}.settings-page.active{display:block}
 @media(max-width:760px){.settings-overlay{inset:0;overflow:auto}.settings-layout{display:block;width:100%;border:0;min-height:100dvh}.settings-menu{position:relative;height:auto;min-height:100dvh;border:0;padding:18px 0 70px}.settings-menu-foot{bottom:20px}.settings-content{display:none;padding:0 18px 80px}.settings-layout.mobile-detail .settings-menu{display:none}.settings-layout.mobile-detail .settings-content{display:block}.settings-mobile-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:8px 0 14px;background:var(--bg);border-bottom:1px solid var(--border);margin-bottom:20px}.settings-mobile-head b{font-size:17px}.settings-content h2{display:none}.settings-description{margin-top:0}.settings-head{padding-bottom:18px}}
 
+
+/* Compact home composer and X-style compose dialog */
+#composer{position:sticky;top:64px;z-index:12;background:#000f!important;backdrop-filter:blur(16px);border-bottom:1px solid var(--border);box-shadow:none;padding:10px 16px}
+#composer:not(.in-compose-modal) h1,#composer:not(.in-compose-modal) #count,#composer:not(.in-compose-modal) #postForm .actions{display:none!important}
+#composer:not(.in-compose-modal) .compose-row{align-items:center;gap:11px}
+#composer:not(.in-compose-modal) .compose-avatar{width:38px;height:38px;min-width:38px}
+#composer:not(.in-compose-modal) .compose-identity{display:none}
+#composer:not(.in-compose-modal) #postBody{min-height:42px;height:42px;padding:8px 0;font-size:15px;cursor:pointer}
+#composer:not(.in-compose-modal) #postError{display:none}
+.compose-identity{display:flex;align-items:center;gap:8px;min-height:25px}
+.compose-identity b{font-size:13px;font-weight:800}.compose-identity small{font-size:12px;color:var(--muted)}
+.compose-dialog-spacer{flex:1}
+.compose-dialog-head{border:0;background:#000e}
+.compose-dialog #composer .compose-avatar{width:40px;height:40px;min-width:40px}
+.compose-dialog #composer textarea{min-height:180px;font-size:16px}
+.post .avatar{width:40px;height:40px;min-width:40px}
+.post .body{font-size:14px;line-height:1.75}
 </style>
 </head>
 <body>
@@ -198,7 +215,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
   </main>
 </div>
 <nav class="mobile-nav" aria-label="ناوبری موبایل"><button id="mobileHome" type="button" aria-label="خانه"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button><button id="mobileSearch" type="button" aria-label="جستجو"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button id="mobileSettings" type="button" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13a7 7 0 0 0 0-2l2-1-2-4-2 1a7 7 0 0 0-2-1l-.5-2h-4L10 6a7 7 0 0 0-2 1L6 6l-2 4 2 1a7 7 0 0 0 0 2l-2 1 2 4 2-1a7 7 0 0 0 2 1l.5 2h4l.5-2a7 7 0 0 0 2-1l2 1 2-4z"/></svg></button></nav><button class="mobile-fab" id="mobileCompose" type="button" aria-label="نوشتن نوشته"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-<div id="composeOverlay" class="compose-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="composeDialogTitle"><div class="compose-dialog"><div class="compose-dialog-head"><button id="closeCompose" type="button" aria-label="بستن">×</button><span class="compose-dialog-spacer"></span><button id="submitCompose" type="button" style="width:auto;height:auto;padding:9px 18px;font-size:14px">انتشار</button></div><div id="composeModalContent"></div></div></div>
+<div id="composeOverlay" class="compose-overlay hidden" role="dialog" aria-modal="true" aria-label="انتشار نوشته"><div class="compose-dialog"><div class="compose-dialog-head"><button id="closeCompose" type="button" aria-label="بستن">×</button><span class="compose-dialog-spacer"></span><button id="submitCompose" type="button" style="width:auto;height:auto;padding:9px 18px;font-size:14px">انتشار</button></div><div id="composeModalContent"></div></div></div>
 <script>
 const $ = id => document.getElementById(id);
 
