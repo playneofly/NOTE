@@ -1,37 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs>
- <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#06251d"/><stop offset=".52" stop-color="#00130f"/><stop offset="1" stop-color="#020806"/></linearGradient>
- <linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff0a5"/><stop offset=".25" stop-color="#f8c94d"/><stop offset=".62" stop-color="#bd7818"/><stop offset="1" stop-color="#ffe18a"/></linearGradient>
- <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#4affb0" stop-opacity=".28"/><stop offset=".5" stop-color="#00b879" stop-opacity=".04"/><stop offset="1" stop-color="#00ff9d" stop-opacity=".18"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="9"/></filter>
-</defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<circle cx="256" cy="214" r="151" fill="#00d889" opacity=".14" filter="url(#glow)"/>
-<rect x="17" y="17" width="478" height="478" rx="103" fill="url(#glass)" stroke="#25f2a0" stroke-opacity=".78" stroke-width="5"/>
-<path d="M43 135 Q90 34 256 35 Q421 35 469 135" fill="none" stroke="#a1ffd5" stroke-opacity=".65" stroke-width="5"/>
-<g fill="none" stroke="url(#gold)" stroke-width="9" stroke-linecap="round">
- <path d="M256 70v38 M211 83l14 36 M301 83l-14 36 M171 112l27 30 M341 112l-27 30 M142 160l37 13 M370 160l-37 13"/>
-</g>
-<circle cx="256" cy="203" r="78" fill="url(#gold)" opacity=".94"/>
-<circle cx="256" cy="203" r="61" fill="#a96b17" opacity=".28"/>
-<!-- flowing lion mane -->
-<path d="M165 174 Q117 135 126 197 Q95 222 139 244 Q108 282 160 296 Q151 343 203 328 Q230 366 263 329 Q305 352 319 309 Q369 305 347 264 Q389 229 346 207 Q360 159 311 165 Q286 123 256 151 Q214 126 196 160Z" fill="url(#gold)" stroke="#8a5412" stroke-width="7"/>
-<!-- body and tail -->
-<path d="M185 260 Q226 239 294 253 Q336 258 363 238 Q391 218 402 193 Q412 173 430 185 Q447 198 428 217 Q410 231 399 250 Q374 287 329 296 L315 355 L292 355 L286 300 L224 301 L209 356 L187 356 L190 292 Q158 284 145 259Z" fill="url(#gold)" stroke="#8a5412" stroke-width="7" stroke-linejoin="round"/>
-<!-- face -->
-<path d="M218 181 Q256 153 292 181 L286 226 Q256 251 225 226Z" fill="#f7d36b" stroke="#89520e" stroke-width="5"/>
-<path d="M232 197l15 5 M265 202l15-5 M247 220l9 5 10-5" fill="none" stroke="#40270b" stroke-width="5" stroke-linecap="round"/>
-<path d="M242 174 Q256 157 270 174" fill="none" stroke="#8c5412" stroke-width="5"/>
-<!-- crown -->
-<path d="M208 155l-8-35 31 18 25-35 24 35 31-18-8 35Z" fill="url(#gold)" stroke="#8a5412" stroke-width="5"/>
-<circle cx="256" cy="135" r="8" fill="#00a978" stroke="#ffe18a" stroke-width="3"/>
-<!-- sword -->
-<path d="M127 178L170 98" stroke="#fff0a5" stroke-width="9" stroke-linecap="round"/>
-<path d="M112 189l30 16 15-22-29-17Z" fill="url(#gold)" stroke="#8a5412" stroke-width="4"/>
-<path d="M153 99l17-28" stroke="#fff0a5" stroke-width="4" stroke-linecap="round"/>
-<path d="M178 259q25 22 47 23 M289 269q-4 18-21 25 M329 279q-12 20-30 21" fill="none" stroke="#9b6114" stroke-width="5" opacity=".8"/>
-<path d="M86 383H426" stroke="#27eaa0" stroke-opacity=".55" stroke-width="2"/>
-<text x="256" y="447" text-anchor="middle" font-family="Georgia,serif" font-size="66" font-weight="bold" letter-spacing="3" fill="url(#gold)">NOTE</text>
-<path d="M144 465H368" stroke="#d6a53a" stroke-width="2"/>
-<path d="M256 458l8 7-8 7-8-7Z" fill="#f6d16a"/>
-</svg>
+<rect width="512" height="512" rx="112" fill="#fff"/>
+<g fill="#55afe8">
+<path d="M92 180 179 93l54 54-87 87z"/>
+<path d="m225 92 195 195-54 54L171 146z"/>
+<path d="m92 332 54 54 87-87-54-54z"/>
+<path d="m225 420 54-54-195-195-54 54z"/>
+<path d="m333 92 87 87-54 54-87-87z"/>
+</g></svg>
