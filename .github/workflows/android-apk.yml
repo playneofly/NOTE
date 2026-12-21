@@ -9,6 +9,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "scripts/**"
+      - "src/**"
       - "public/icon.svg"
       - "public/index.html"
       - "public/manifest.webmanifest"
