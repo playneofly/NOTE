@@ -297,9 +297,10 @@ async function handleApi(request, env) {
     const user = await currentUser(request, env);
     if (!user) return json({ posts: [], authenticated: false });
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_settings (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, is_private INTEGER NOT NULL DEFAULT 0, mention_policy TEXT NOT NULL DEFAULT 'everyone', reply_policy TEXT NOT NULL DEFAULT 'everyone', notify_likes INTEGER NOT NULL DEFAULT 1, notify_reposts INTEGER NOT NULL DEFAULT 1, notify_replies INTEGER NOT NULL DEFAULT 1, notify_follows INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS user_blocks (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, blocked_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (user_id, blocked_user_id), CHECK (user_id <> blocked_user_id))").run();
     const rows = await env.DB.prepare(
-      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url FROM posts JOIN users ON users.id = posts.user_id LEFT JOIN user_settings us ON us.user_id=users.id WHERE COALESCE(us.is_private,0)=0 OR users.id=? OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.following_id=users.id) ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
-    ).bind(user.id,user.id).all();
+      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url FROM posts JOIN users ON users.id = posts.user_id LEFT JOIN user_settings us ON us.user_id=users.id WHERE (COALESCE(us.is_private,0)=0 OR users.id=? OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.following_id=users.id)) AND NOT EXISTS(SELECT 1 FROM user_blocks b WHERE (b.user_id=? AND b.blocked_user_id=users.id) OR (b.user_id=users.id AND b.blocked_user_id=?)) ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
+    ).bind(user.id,user.id,user.id,user.id).all();
     return json({ posts: rows.results || [], authenticated: true });
   }
 
