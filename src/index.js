@@ -78,21 +78,38 @@ async function handleApi(request, env) {
     if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "یوزرنیم باید ۳ تا ۲۰ حرف انگلیسی، عدد یا _ باشد." }, 400);
     if (displayName.length < 1 || displayName.length > 40) return json({ error: "نام نمایشی باید حداکثر ۴۰ کاراکتر باشد." }, 400);
     if (password.length < 8 || password.length > 128) return json({ error: "رمز عبور باید حداقل ۸ کاراکتر باشد." }, 400);
-    const salt = toBase64(crypto.getRandomValues(new Uint8Array(16)));
-    const passwordHash = await derivePassword(password, salt);
-    const id = randomId();
+    let stage = "password_salt";
     try {
-      await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES (?, ?, ?, ?, ?)")
-        .bind(id, username, displayName, passwordHash, salt).run();
+      const salt = toBase64(crypto.getRandomValues(new Uint8Array(16)));
+      stage = "password_hash";
+      const passwordHash = await derivePassword(password, salt);
+      const id = randomId();
+      stage = "insert_user";
+      try {
+        await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES (?, ?, ?, ?, ?)")
+          .bind(id, username, displayName, passwordHash, salt).run();
+      } catch (error) {
+        const message = String(error?.message || error);
+        console.error("NOTE register user insert failed:", message);
+        if (/unique|constraint/i.test(message)) return json({ error: "این یوزرنیم قبلاً ثبت شده است." }, 409);
+        throw error;
+      }
+      stage = "ensure_sessions_table";
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
+      stage = "create_session_token";
+      const token = toBase64(crypto.getRandomValues(new Uint8Array(32)));
+      stage = "hash_session_token";
+      const tokenHash = await digest(token);
+      stage = "insert_session";
+      await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
+        .bind(tokenHash, id, Math.floor(Date.now() / 1000) + SESSION_TTL).run();
+      stage = "complete";
+      return json({ user: { id, username, display_name: displayName } }, 201, { "set-cookie": sessionCookie(token) });
     } catch (error) {
-      console.error("NOTE register user insert failed:", error);
-      return json({ error: "این یوزرنیم قبلاً ثبت شده است." }, 409);
+      const detail = String(error?.message || error).slice(0, 240);
+      console.error("NOTE register failed at", stage, error);
+      return json({ error: "خطای ثبت‌نام", stage, detail }, 500);
     }
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)").run();
-    const token = toBase64(crypto.getRandomValues(new Uint8Array(32)));
-    await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
-      .bind(await digest(token), id, Math.floor(Date.now() / 1000) + SESSION_TTL).run();
-    return json({ user: { id, username, display_name: displayName } }, 201, { "set-cookie": sessionCookie(token) });
   }
 
   if (path === "/api/login" && method === "POST") {
