@@ -1,5 +1,6 @@
 const SESSION_TTL = 60 * 60 * 24 * 30;
 const encoder = new TextEncoder();
+let socialTablesReady = null;
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
@@ -67,14 +68,25 @@ async function ensureSocialTables(env) {
     `CREATE INDEX IF NOT EXISTS idx_post_quotes_post ON post_quotes(post_id, created_at)`,
     `CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC)`
   ];
-  for (const sql of statements) await env.DB.prepare(sql).run();
+  // Run schema creation as one D1 batch instead of 11 sequential round trips.
+  await env.DB.batch(statements.map(sql => env.DB.prepare(sql)));
+}
+
+async function ensureSocialTablesOnce(env) {
+  if (!socialTablesReady) {
+    socialTablesReady = ensureSocialTables(env).catch(error => {
+      socialTablesReady = null;
+      throw error;
+    });
+  }
+  return socialTablesReady;
 }
 
 async function handleApi(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
-  if (path === "/api/posts" || path.startsWith("/api/posts/") || path.startsWith("/api/users/")) await ensureSocialTables(env);
+  if (path === "/api/posts" || path.startsWith("/api/posts/") || path.startsWith("/api/users/")) await ensureSocialTablesOnce(env);
 
   if (path === "/api/health" && method === "GET") return json({ ok: true, service: "NOTE API" });
   if (path === "/api/diagnostics" && method === "GET") {
