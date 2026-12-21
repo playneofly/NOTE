@@ -273,7 +273,7 @@ async function openSettingsPage(page="overview",rootRoute=false){
  const titles={overview:"تنظیمات",account:"حساب کاربری من",privacy:"حریم خصوصی و امنیت",notifications:"اعلان‌ها",appearance:"ظاهر و نمایش"};
  $("settingsMobileTitle").textContent=titles[page]||titles.account;
  if(matchMedia("(max-width:760px)").matches)$("settingsOverlay").querySelector(".settings-layout").classList.add("mobile-detail");
- routeTo(rootRoute?"#/settings":"#/settings/"+page,true);
+ routeTo(rootRoute?"#/settings":"#/settings/"+page,!rootRoute);
   await loadServerSettings();if(page==="privacy")await loadBlockedUsers();
 }
 document.querySelectorAll(".settings-item").forEach(b=>b.onclick=()=>openSettingsPage(b.dataset.settingsPage));document.querySelectorAll("[data-open-settings]").forEach(b=>b.onclick=()=>openSettingsPage(b.dataset.openSettings));
@@ -463,7 +463,7 @@ async function refresh(){
 }
 
 // Navigation controls are presentation-only and reuse existing page/API handlers.
-function goHome(){routeTo("#/home",true);showMain();$("settingsOverlay").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(dataViewer)loadPosts()}
+function goHome(){if(location.hash.startsWith("#/settings")){history.back();return}routeTo("#/home",true);showMain();$("settingsOverlay").classList.add("hidden");window.scrollTo({top:0,behavior:"smooth"});if(dataViewer)loadPosts()}
 function goCompose(){if(!dataViewer){$("auth").scrollIntoView({behavior:"smooth"});return}goHome();openComposeModal()}
 function goMyProfile(){if(dataViewer)openProfile(dataViewer.username);else $("auth").scrollIntoView({behavior:"smooth"})}
 function goSettings(){if(!dataViewer)return;openSettingsPage("overview",true)}
