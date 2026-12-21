@@ -223,7 +223,7 @@ async function openProfile(username){
     $("profileFollow").textContent=p.is_following?"دنبال‌شده":"دنبال‌کردن";
     const list=$("profilePosts");list.replaceChildren();
     if(!data.posts.length){list.innerHTML='<div class="profile-empty">هنوز نوشته‌ای ندارد.</div>'}
-    for(const post of data.posts){const el=document.createElement("article");el.className="post";const body=document.createElement("div");body.className="body";body.textContent=post.body;el.append(body);list.append(el)}
+    for(const post of data.posts){list.append(renderPostCard({...post,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url}))}
     history.replaceState(null,"","#/@"+p.username);
   }catch(e){alert(e.message)}
 }
@@ -250,19 +250,25 @@ $("profileFollow").onclick=async()=>{
  try{await api("/users/"+encodeURIComponent(activeProfile.username)+"/follow",{method:following?"DELETE":"POST",body:"{}"});await openProfile(activeProfile.username)}
  catch(err){alert(err.message)}
 };
+function renderPostCard(post){
+  const article=document.createElement("article");article.className="post";
+  const head=document.createElement("div");head.className="post-head";
+  const avatar=post.avatar_url?document.createElement("img"):document.createElement("div");
+  avatar.className="avatar";
+  if(post.avatar_url){avatar.src=post.avatar_url;avatar.alt="عکس پروفایل "+(post.display_name||post.username);avatar.style.objectFit="cover"}
+  else avatar.textContent=(post.display_name||post.username||"?").slice(0,1);
+  avatar.style.cursor="pointer";avatar.onclick=()=>post.username&&openProfile(post.username);
+  const info=document.createElement("div");info.style.minWidth="0";
+  const name=document.createElement("div");name.className="name";name.textContent=post.display_name||post.username||"کاربر";name.style.cursor="pointer";name.onclick=()=>post.username&&openProfile(post.username);
+  const handle=document.createElement("div");handle.className="handle";handle.textContent=post.username?"@"+post.username:"";
+  info.append(name,handle);head.append(avatar,info);
+  const body=document.createElement("div");body.className="body";body.textContent=post.body||"";
+  article.append(head,body);return article;
+}
 function renderPosts(posts){
   const feed=$("feed");feed.replaceChildren();
   if(!posts.length){feed.innerHTML='<div class="empty">هنوز نوشته‌ای منتشر نشده. اولین نفر باش!</div>';return}
-  for(const post of posts){
-    const article=document.createElement("article");article.className="post";
-    const head=document.createElement("div");head.className="post-head";
-    const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=(post.display_name||"?").slice(0,1);
-    const info=document.createElement("div");const name=document.createElement("div");name.className="name";name.textContent=post.display_name;name.style.cursor="pointer";name.onclick=()=>openProfile(post.username);
-    const handle=document.createElement("div");handle.className="handle";handle.textContent="@"+post.username;
-    info.append(name,handle);head.append(avatar,info);
-    const body=document.createElement("div");body.className="body";body.textContent=post.body;
-    article.append(head,body);feed.append(article);
-  }
+  for(const post of posts)feed.append(renderPostCard(post));
 }
 async function loadPosts(){try{const data=await api("/posts");if(data.authenticated===false){$("feed").innerHTML='<div class="empty">برای دیدن نوشته‌ها، ابتدا وارد حساب خودت شو یا ثبت‌نام کن.</div>';return}renderPosts(data.posts)}catch{ $("feed").innerHTML='<div class="empty">دریافت نوشته‌ها ممکن نشد.</div>'}}
 async function refresh(){
