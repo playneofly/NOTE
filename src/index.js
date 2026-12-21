@@ -74,7 +74,8 @@ async function handleApi(request, env) {
     try {
       await env.DB.prepare("INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES (?, ?, ?, ?, ?)")
         .bind(id, username, displayName, passwordHash, salt).run();
-    } catch {
+    } catch (error) {
+      console.error("NOTE register user insert failed:", error);
       return json({ error: "این یوزرنیم قبلاً ثبت شده است." }, 409);
     }
     const token = toBase64(crypto.getRandomValues(new Uint8Array(32)));
@@ -140,6 +141,7 @@ export default {
       try {
         return await handleApi(request, env);
       } catch (error) {
+        console.error("NOTE API error:", error);
         return json({ error: "خطای داخلی سرور." }, 500);
       }
     }
