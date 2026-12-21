@@ -284,7 +284,7 @@ async function handleApi(request, env) {
     if (!profile) return json({ error: "کاربر پیدا نشد." }, 404);
     const privacy = await env.DB.prepare("SELECT is_private FROM user_settings WHERE user_id=?").bind(profile.id).first().catch(()=>null);
     const canSeePosts = !privacy?.is_private || profile.is_me || profile.is_following;
-    const posts = canSeePosts ? await env.DB.prepare("SELECT p.id, p.body, p.created_at, u.username, u.display_name, u.avatar_url FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id=? ORDER BY p.created_at DESC, p.rowid DESC LIMIT 50").bind(profile.id).all() : {results:[]};
+    const posts = canSeePosts ? await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url,(SELECT COUNT(*) FROM post_likes l WHERE l.post_id=p.id) AS likes_count,(SELECT COUNT(*) FROM post_reposts r WHERE r.post_id=p.id) AS reposts_count,(SELECT COUNT(*) FROM post_replies rp WHERE rp.post_id=p.id) AS replies_count,EXISTS(SELECT 1 FROM post_likes l WHERE l.post_id=p.id AND l.user_id=?) AS is_liked,EXISTS(SELECT 1 FROM post_reposts r WHERE r.post_id=p.id AND r.user_id=?) AS is_reposted,EXISTS(SELECT 1 FROM post_bookmarks b WHERE b.post_id=p.id AND b.user_id=?) AS is_bookmarked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id=? ORDER BY p.created_at DESC,p.rowid DESC LIMIT 50").bind(viewer.id,viewer.id,viewer.id,profile.id).all() : {results:[]};
     profile.is_private = !!privacy?.is_private;
     return json({ profile, posts: posts.results || [], posts_hidden: !canSeePosts });
   }
@@ -340,7 +340,7 @@ async function handleApi(request, env) {
   }
   if(path==="/api/bookmarks"&&method==="GET"){
     if(!socialUser)return json({error:"ابتدا وارد حساب شوید."},401);
-    const rows=await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url,1 AS is_bookmarked FROM post_bookmarks b JOIN posts p ON p.id=b.post_id JOIN users u ON u.id=p.user_id WHERE b.user_id=? ORDER BY b.created_at DESC LIMIT 100").bind(socialUser.id).all();
+    const rows=await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url,(SELECT COUNT(*) FROM post_likes l WHERE l.post_id=p.id) AS likes_count,(SELECT COUNT(*) FROM post_reposts r WHERE r.post_id=p.id) AS reposts_count,(SELECT COUNT(*) FROM post_replies rp WHERE rp.post_id=p.id) AS replies_count,EXISTS(SELECT 1 FROM post_likes l WHERE l.post_id=p.id AND l.user_id=?) AS is_liked,EXISTS(SELECT 1 FROM post_reposts r WHERE r.post_id=p.id AND r.user_id=?) AS is_reposted,1 AS is_bookmarked FROM post_bookmarks b JOIN posts p ON p.id=b.post_id JOIN users u ON u.id=p.user_id WHERE b.user_id=? ORDER BY b.created_at DESC LIMIT 100").bind(socialUser.id,socialUser.id,socialUser.id).all();
     return json({posts:rows.results||[]});
   }
   if(path==="/api/notifications"&&(method==="GET"||method==="POST")){
@@ -362,7 +362,7 @@ async function handleApi(request, env) {
   if(postParts.length===4&&postParts[1]==="api"&&postParts[2]==="posts"&&method==="GET"){
     if(!socialUser)return json({error:"ابتدا وارد حساب شوید."},401);
     const id=decodeURIComponent(postParts[3]);
-    const post=await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=?").bind(id).first();
+    const post=await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url,(SELECT COUNT(*) FROM post_likes l WHERE l.post_id=p.id) AS likes_count,(SELECT COUNT(*) FROM post_reposts r WHERE r.post_id=p.id) AS reposts_count,(SELECT COUNT(*) FROM post_replies rp WHERE rp.post_id=p.id) AS replies_count,EXISTS(SELECT 1 FROM post_likes l WHERE l.post_id=p.id AND l.user_id=?) AS is_liked,EXISTS(SELECT 1 FROM post_reposts r WHERE r.post_id=p.id AND r.user_id=?) AS is_reposted,EXISTS(SELECT 1 FROM post_bookmarks b WHERE b.post_id=p.id AND b.user_id=?) AS is_bookmarked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.id=?").bind(socialUser.id,socialUser.id,socialUser.id,id).first();
     if(!post)return json({error:"نوشته پیدا نشد."},404);
     const replies=await env.DB.prepare("SELECT r.id,r.body,r.created_at,u.username,u.display_name,u.avatar_url FROM post_replies r JOIN users u ON u.id=r.user_id WHERE r.post_id=? ORDER BY r.created_at ASC").bind(id).all();
     return json({post,replies:replies.results||[]});
