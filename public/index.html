@@ -43,6 +43,19 @@
     .setting-label{font-size:12px;color:#888;margin-bottom:5px}
     .setting-value{font-size:14px;font-weight:700;overflow-wrap:anywhere}
     .settings-logout{width:100%;margin-top:18px;background:#fff0ef;color:#b42318}
+    .profile-cover{height:150px;background:#ecece8 center/cover no-repeat;border-radius:14px}
+    .profile-avatar{width:88px;height:88px;border-radius:50%;object-fit:cover;background:#eee;border:4px solid white;margin-top:-44px}
+    .profile-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:-34px;min-height:42px}
+    .profile-stats{display:flex;gap:20px;margin:16px 0;color:#666;font-size:13px}
+    .profile-tabs{display:flex;border-bottom:1px solid #eee;margin:18px 0}
+    .profile-tabs button{flex:1;background:transparent;color:#777;border-radius:0;padding:13px 5px}
+    .profile-tabs button.active{color:#111;border-bottom:3px solid #111}
+    .profile-link{color:#555;font-size:13px;overflow-wrap:anywhere}
+    .profile-editor{display:grid;gap:4px}.profile-editor label{margin-top:10px}
+    .profile-editor textarea{min-height:80px}
+    .profile-name{font-size:20px;font-weight:800;margin-top:8px}
+    .profile-handle{direction:ltr;text-align:right;color:#888;font-size:13px}
+    .profile-empty{padding:30px;text-align:center;color:#888}
     .empty{text-align:center;padding:35px 10px;color:#888;font-size:14px}
     @media(max-width:520px){.shell{border:0}main{padding:18px}header{padding:0 18px}}
   </style>
@@ -51,7 +64,7 @@
 <div class="shell">
   <header>
     <div><div class="brand">NOTE.</div><div class="sub">جایی برای نوشته‌های تو</div></div>
-    <div class="top-actions"><span id="currentUser" class="muted"></span><button id="settingsButton" class="settings-trigger hidden" type="button" aria-label="تنظیمات" title="تنظیمات">⚙</button></div>
+    <div class="top-actions"><span id="currentUser" class="muted"></span><button id="myProfileButton" class="secondary hidden" type="button">پروفایل</button><button id="settingsButton" class="settings-trigger hidden" type="button" aria-label="تنظیمات" title="تنظیمات">⚙</button></div>
   </header>
   <main>
     <section id="settingsOverlay" class="settings-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -72,6 +85,30 @@
         <label for="password">رمز عبور</label><input id="password" type="password" minlength="8" autocomplete="current-password" placeholder="حداقل ۸ کاراکتر" required>
         <div class="actions"><button id="authSubmit" type="submit">ورود</button></div>
         <div id="authError" class="error"></div>
+      </form>
+    </section>
+    <section id="profileView" class="panel hidden">
+      <button id="profileBack" class="secondary" type="button">← بازگشت</button>
+      <div id="profileCover" class="profile-cover"></div>
+      <div class="profile-actions"><button id="profileFollow" class="hidden" type="button">دنبال‌کردن</button><button id="editProfileButton" class="secondary hidden" type="button">ویرایش پروفایل</button></div>
+      <img id="profileAvatar" class="profile-avatar" alt="تصویر پروفایل">
+      <div id="profileName" class="profile-name"></div><div id="profileHandle" class="profile-handle"></div>
+      <p id="profileBio" class="muted"></p><div id="profileMeta" class="profile-link"></div>
+      <div class="profile-stats"><span><b id="profilePostsCount">0</b> نوشته</span><span><b id="profileFollowers">0</b> دنبال‌کننده</span><span><b id="profileFollowing">0</b> دنبال‌شونده</span></div>
+      <div class="profile-tabs"><button class="active" type="button">نوشته‌ها</button></div>
+      <div id="profilePosts"></div>
+    </section>
+    <section id="profileEditor" class="panel hidden">
+      <h1>ویرایش پروفایل</h1>
+      <form id="profileForm" class="profile-editor">
+        <label for="editDisplayName">نام نمایشی</label><input id="editDisplayName" maxlength="40" required>
+        <label for="editBio">بیوگرافی</label><textarea id="editBio" maxlength="160" placeholder="کمی درباره خودت بنویس..."></textarea>
+        <label for="editLocation">موقعیت مکانی</label><input id="editLocation" maxlength="60" placeholder="مثلاً تهران">
+        <label for="editWebsite">وب‌سایت</label><input id="editWebsite" type="url" maxlength="200" placeholder="https://example.com">
+        <label for="editAvatar">لینک تصویر پروفایل (HTTPS)</label><input id="editAvatar" type="url" placeholder="https://...">
+        <label for="editCover">لینک تصویر کاور (HTTPS)</label><input id="editCover" type="url" placeholder="https://...">
+        <div class="actions"><button type="submit">ذخیره تغییرات</button><button id="cancelProfileEdit" class="secondary" type="button">انصراف</button></div>
+        <div id="profileError" class="error"></div>
       </form>
     </section>
     <section id="composer" class="panel hidden">
@@ -127,6 +164,49 @@ $("postForm").onsubmit=async e=>{
   try{await api("/posts",{method:"POST",body:JSON.stringify({body:$("postBody").value})});$("postBody").value="";$("count").textContent="۰ / ۵۰۰";await loadPosts()}
   catch(err){message("postError",err.message)}
 };
+let activeProfile=null;
+function showMain(){ $("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("composer").classList.remove("hidden");$("feed").parentElement.classList.remove("hidden"); }
+async function openProfile(username){
+  try{
+    const data=await api("/users/"+encodeURIComponent(username));
+    const p=data.profile;activeProfile=p;
+    $("auth").classList.add("hidden");$("composer").classList.add("hidden");$("feed").parentElement.classList.add("hidden");$("profileEditor").classList.add("hidden");$("profileView").classList.remove("hidden");
+    $("profileCover").style.backgroundImage=p.cover_url?"url("+JSON.stringify(p.cover_url)+")":"";
+    $("profileAvatar").src=p.avatar_url||"";
+    $("profileAvatar").style.visibility=p.avatar_url?"visible":"hidden";
+    $("profileName").textContent=p.display_name;
+    $("profileHandle").textContent="@"+p.username;
+    $("profileBio").textContent=p.bio||"";
+    $("profileMeta").textContent=[p.location,p.website].filter(Boolean).join(" · ");
+    $("profilePostsCount").textContent=p.posts_count;$("profileFollowers").textContent=p.followers_count;$("profileFollowing").textContent=p.following_count;
+    $("editProfileButton").classList.toggle("hidden",!p.is_me);
+    $("profileFollow").classList.toggle("hidden",!!p.is_me||!dataViewer);
+    $("profileFollow").textContent=p.is_following?"دنبال‌شده":"دنبال‌کردن";
+    const list=$("profilePosts");list.replaceChildren();
+    if(!data.posts.length){list.innerHTML='<div class="profile-empty">هنوز نوشته‌ای ندارد.</div>'}
+    for(const post of data.posts){const el=document.createElement("article");el.className="post";const body=document.createElement("div");body.className="body";body.textContent=post.body;el.append(body);list.append(el)}
+    history.replaceState(null,"","#/@"+p.username);
+  }catch(e){alert(e.message)}
+}
+let dataViewer=null;
+$("myProfileButton").onclick=()=>dataViewer&&openProfile(dataViewer.username);
+$("profileBack").onclick=()=>{history.replaceState(null,"",location.pathname);$("profileView").classList.add("hidden");$("feed").parentElement.classList.remove("hidden");refresh()};
+$("editProfileButton").onclick=()=>{
+ const p=activeProfile;$("editDisplayName").value=p.display_name||"";$("editBio").value=p.bio||"";$("editLocation").value=p.location||"";$("editWebsite").value=p.website||"";$("editAvatar").value=p.avatar_url||"";$("editCover").value=p.cover_url||"";
+ $("profileView").classList.add("hidden");$("profileEditor").classList.remove("hidden");
+};
+$("cancelProfileEdit").onclick=()=>{$("profileEditor").classList.add("hidden");$("profileView").classList.remove("hidden")};
+$("profileForm").onsubmit=async e=>{
+ e.preventDefault();message("profileError","");
+ try{await api("/profile",{method:"PUT",body:JSON.stringify({displayName:$("editDisplayName").value,bio:$("editBio").value,location:$("editLocation").value,website:$("editWebsite").value,avatarUrl:$("editAvatar").value,coverUrl:$("editCover").value})});await openProfile(dataViewer.username)}
+ catch(err){message("profileError",err.message)}
+};
+$("profileFollow").onclick=async()=>{
+ if(!activeProfile)return;
+ const following=activeProfile.is_following;
+ try{await api("/users/"+encodeURIComponent(activeProfile.username)+"/follow",{method:following?"DELETE":"POST",body:"{}"});await openProfile(activeProfile.username)}
+ catch(err){alert(err.message)}
+};
 function renderPosts(posts){
   const feed=$("feed");feed.replaceChildren();
   if(!posts.length){feed.innerHTML='<div class="empty">هنوز نوشته‌ای منتشر نشده. اولین نفر باش!</div>';return}
@@ -134,7 +214,7 @@ function renderPosts(posts){
     const article=document.createElement("article");article.className="post";
     const head=document.createElement("div");head.className="post-head";
     const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=(post.display_name||"?").slice(0,1);
-    const info=document.createElement("div");const name=document.createElement("div");name.className="name";name.textContent=post.display_name;
+    const info=document.createElement("div");const name=document.createElement("div");name.className="name";name.textContent=post.display_name;name.style.cursor="pointer";name.onclick=()=>openProfile(post.username);
     const handle=document.createElement("div");handle.className="handle";handle.textContent="@"+post.username;
     info.append(name,handle);head.append(avatar,info);
     const body=document.createElement("div");body.className="body";body.textContent=post.body;
@@ -143,8 +223,8 @@ function renderPosts(posts){
 }
 async function loadPosts(){try{const data=await api("/posts");if(data.authenticated===false){$("feed").innerHTML='<div class="empty">برای دیدن نوشته‌ها، ابتدا وارد حساب خودت شو یا ثبت‌نام کن.</div>';return}renderPosts(data.posts)}catch{ $("feed").innerHTML='<div class="empty">دریافت نوشته‌ها ممکن نشد.</div>'}}
 async function refresh(){
-  try{const data=await api("/me");const loggedIn=!!data.user;
-    $("auth").classList.toggle("hidden",loggedIn);$("composer").classList.toggle("hidden",!loggedIn);$("settingsButton").classList.toggle("hidden",!loggedIn);
+  try{const data=await api("/me");const loggedIn=!!data.user;dataViewer=data.user;
+    $("auth").classList.toggle("hidden",loggedIn);$("composer").classList.toggle("hidden",!loggedIn);$("settingsButton").classList.toggle("hidden",!loggedIn);$("myProfileButton").classList.toggle("hidden",!loggedIn);
     $("currentUser").textContent=loggedIn?data.user.display_name:"";
     $("settingsDisplayName").textContent=loggedIn?(data.user.display_name||"—"):"—";
     $("settingsUsername").textContent=loggedIn?(data.user.username?"@"+data.user.username:"—"):"—";
