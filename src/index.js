@@ -47,7 +47,7 @@ async function currentUser(request, env) {
   if (!token) return null;
   const tokenHash = await digest(token);
   const row = await env.DB.prepare(
-    "SELECT users.id, users.username, users.display_name FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?"
+    "SELECT users.id, users.username, users.display_name, users.avatar_url FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?"
   ).bind(tokenHash, Math.floor(Date.now() / 1000)).first();
   return row || null;
 }
@@ -142,6 +142,92 @@ async function handleApi(request, env) {
     return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
   }
 
+  if (path === "/api/settings" && (method === "GET" || method === "PUT")) {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: "ابتدا وارد حساب شوید." }, 401);
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_settings (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      is_private INTEGER NOT NULL DEFAULT 0,
+      mention_policy TEXT NOT NULL DEFAULT 'everyone',
+      reply_policy TEXT NOT NULL DEFAULT 'everyone',
+      notify_likes INTEGER NOT NULL DEFAULT 1,
+      notify_reposts INTEGER NOT NULL DEFAULT 1,
+      notify_replies INTEGER NOT NULL DEFAULT 1,
+      notify_follows INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO user_settings (user_id) VALUES (?)").bind(user.id).run();
+    if (method === "GET") {
+      const settings = await env.DB.prepare("SELECT is_private, mention_policy, reply_policy, notify_likes, notify_reposts, notify_replies, notify_follows FROM user_settings WHERE user_id=?").bind(user.id).first();
+      return json({ settings });
+    }
+    const input = await request.json().catch(() => null);
+    if (!input || typeof input !== "object") return json({ error: "درخواست تنظیمات نامعتبر است." }, 400);
+    const mention = ["everyone","following"].includes(input.mentionPolicy) ? input.mentionPolicy : "everyone";
+    const reply = ["everyone","following"].includes(input.replyPolicy) ? input.replyPolicy : "everyone";
+    const bit = v => v === true || v === 1 ? 1 : 0;
+    await env.DB.prepare(`UPDATE user_settings SET is_private=?, mention_policy=?, reply_policy=?,
+      notify_likes=?, notify_reposts=?, notify_replies=?, notify_follows=?, updated_at=datetime('now') WHERE user_id=?`)
+      .bind(bit(input.privateAccount), mention, reply, bit(input.notifyLikes), bit(input.notifyReposts), bit(input.notifyReplies), bit(input.notifyFollows), user.id).run();
+    return json({ ok: true });
+  }
+
+  if (path === "/api/password" && method === "PUT") {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: "ابتدا وارد حساب شوید." }, 401);
+    const input = await request.json().catch(() => null);
+    const currentPassword = String(input?.currentPassword || "");
+    const newPassword = String(input?.newPassword || "");
+    if (newPassword.length < 8 || newPassword.length > 128) return json({ error: "رمز جدید باید بین ۸ تا ۱۲۸ کاراکتر باشد." }, 400);
+    const row = await env.DB.prepare("SELECT password_hash, password_salt FROM users WHERE id=?").bind(user.id).first();
+    if (!row || await derivePassword(currentPassword, row.password_salt) !== row.password_hash) return json({ error: "رمز عبور فعلی صحیح نیست." }, 403);
+    const salt = toBase64(crypto.getRandomValues(new Uint8Array(16)));
+    const hash = await derivePassword(newPassword, salt);
+    await env.DB.prepare("UPDATE users SET password_hash=?, password_salt=? WHERE id=?").bind(hash, salt, user.id).run();
+    return json({ ok: true });
+  }
+
+  if (path === "/api/account" && method === "DELETE") {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: "ابتدا وارد حساب شوید." }, 401);
+    const input = await request.json().catch(() => null);
+    const password = String(input?.password || "");
+    const row = await env.DB.prepare("SELECT password_hash, password_salt FROM users WHERE id=?").bind(user.id).first();
+    if (!row || await derivePassword(password, row.password_salt) !== row.password_hash) return json({ error: "برای حذف حساب، رمز عبور فعلی را درست وارد کن." }, 403);
+    await env.DB.prepare("DELETE FROM users WHERE id=?").bind(user.id).run();
+    return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
+  }
+
+  if (path === "/api/blocks" && (method === "GET" || method === "POST")) {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: "ابتدا وارد حساب شوید." }, 401);
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_blocks (
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      blocked_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (user_id, blocked_user_id),
+      CHECK (user_id <> blocked_user_id)
+    )`).run();
+    if (method === "GET") {
+      const rows = await env.DB.prepare("SELECT u.username, u.display_name, u.avatar_url FROM user_blocks b JOIN users u ON u.id=b.blocked_user_id WHERE b.user_id=? ORDER BY b.created_at DESC").bind(user.id).all();
+      return json({ blocks: rows.results || [] });
+    }
+    const input = await request.json().catch(() => null);
+    const username = String(input?.username || "").trim().toLowerCase();
+    const target = await env.DB.prepare("SELECT id FROM users WHERE username=?").bind(username).first();
+    if (!target) return json({ error: "این کاربر پیدا نشد." }, 404);
+    if (target.id === user.id) return json({ error: "نمی‌توانی خودت را مسدود کنی." }, 400);
+    await env.DB.prepare("INSERT OR IGNORE INTO user_blocks (user_id, blocked_user_id) VALUES (?, ?)").bind(user.id, target.id).run();
+    return json({ ok: true });
+  }
+  if (path.startsWith("/api/blocks/") && method === "DELETE") {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: "ابتدا وارد حساب شوید." }, 401);
+    const username = decodeURIComponent(path.slice("/api/blocks/".length)).toLowerCase();
+    await env.DB.prepare("DELETE FROM user_blocks WHERE user_id=? AND blocked_user_id=(SELECT id FROM users WHERE username=?)").bind(user.id, username).run();
+    return json({ ok: true });
+  }
+
   if (path === "/api/me" && method === "GET") {
     const user = await currentUser(request, env);
     return user ? json({ user }) : json({ user: null });
@@ -185,8 +271,7 @@ async function handleApi(request, env) {
       CASE WHEN ? = u.id THEN 1 ELSE 0 END AS is_me
       FROM users u WHERE u.username=?`).bind(viewer?.id || null, viewer?.id || null, viewer?.id || null, username).first();
     if (!profile) return json({ error: "کاربر پیدا نشد." }, 404);
-    const posts = await env.DB.prepare("SELECT p.id, p.body, p.created_at, u.username, u.display_name, u.avatar_url FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id=? ORDER BY p.created_at DESC, p.rowid DESC LIMIT 50").bind(profile.id).all();
-    return json({ profile, posts: posts.results || [] });
+    const privacy = await env.DB.prepare("SELECT is_private FROM user_settings WHERE user_id=?").bind(profile.id).first().catch(()=>null);\n    const canSeePosts = !privacy?.is_private || profile.is_me || profile.is_following;\n    const posts = canSeePosts ? await env.DB.prepare("SELECT p.id, p.body, p.created_at, u.username, u.display_name, u.avatar_url FROM posts p JOIN users u ON u.id=p.user_id WHERE p.user_id=? ORDER BY p.created_at DESC, p.rowid DESC LIMIT 50").bind(profile.id).all() : {results:[]};\n    profile.is_private = !!privacy?.is_private;\n    return json({ profile, posts: posts.results || [], posts_hidden: !canSeePosts });
   }
 
   if ((path.startsWith("/api/users/") && path.endsWith("/follow")) && (method === "POST" || method === "DELETE")) {
@@ -207,9 +292,9 @@ async function handleApi(request, env) {
   if (path === "/api/posts" && method === "GET") {
     const user = await currentUser(request, env);
     if (!user) return json({ posts: [], authenticated: false });
-    const rows = await env.DB.prepare(
-      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url FROM posts JOIN users ON users.id = posts.user_id ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"
-    ).all();
+    const rows = await env.DB.prepare(\
+      "SELECT posts.id, posts.body, posts.created_at, users.username, users.display_name, users.avatar_url FROM posts JOIN users ON users.id = posts.user_id LEFT JOIN user_settings us ON us.user_id=users.id WHERE COALESCE(us.is_private,0)=0 OR users.id=? OR EXISTS(SELECT 1 FROM follows f WHERE f.follower_id=? AND f.following_id=users.id) ORDER BY posts.created_at DESC, posts.rowid DESC LIMIT 100"\
+    ).bind(user.id,user.id).all();
     return json({ posts: rows.results || [], authenticated: true });
   }
 
