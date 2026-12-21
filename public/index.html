@@ -163,6 +163,19 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 .reply-input::placeholder{color:var(--muted)}
 .reply-modal-foot{display:flex;justify-content:space-between;align-items:center;padding:12px 18px 18px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}
 .reply-send{border:0;border-radius:999px;background:#1d9bf0;color:white;font-weight:700;padding:10px 24px;min-width:88px}.reply-send:disabled{opacity:.45}
+
+/* Touch screens must not retain sticky hover colors after tapping. */
+@media (hover:hover) and (pointer:fine){
+ .post-action:hover{background:#1d9bf018;border-color:#1d9bf033;color:#62b7f5}
+ .post-action.like:hover{color:#f91880;background:#f9188018}
+ .post-action.repost:hover{color:#00ba7c;background:#00ba7c18}
+ .post-action.bookmark:hover{color:#1d9bf0;background:#1d9bf018}
+}
+@media (hover:none), (pointer:coarse){
+ .post-action:hover{background:transparent;border-color:transparent;color:#8b9298}
+ .post-action.like:hover:not(.active),.post-action.repost:hover:not(.active),.post-action.bookmark:hover:not(.active){color:#8b9298;background:transparent}
+ .post-action:active{opacity:.72;transform:scale(.96)}
+}
 </style>
 </head>
 <body>
@@ -488,12 +501,25 @@ const postActionSync=new Map();
 function paintPostAction(postId,type,active,count){const selector='.post[data-post-id="'+CSS.escape(String(postId))+'"] .post-action.'+type;document.querySelectorAll(selector).forEach(x=>{x.classList.toggle("active",!!active);const c=x.querySelector(".count");if(c)c.textContent=count?String(count):""})}
 function togglePostAction(post,type,path,button){
  const key=String(post.id)+":"+type;let state=postActionSync.get(key);
- if(!state){state={baseActive:!!button.classList.contains("active"),baseCount:Number(button.querySelector(".count")?.textContent||0),desired:!!button.classList.contains("active"),running:false};postActionSync.set(key,state)}
+ if(!state){state={baseActive:!!button.classList.contains("active"),baseCount:Number(button.querySelector(".count")?.textContent||0),desired:!!button.classList.contains("active"),running:false,timer:null};postActionSync.set(key,state)}
  state.desired=!state.desired;
- paintPostAction(post.id,type,state.desired,Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)));
+ const shownCount=Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1));
+ paintPostAction(post.id,type,state.desired,shownCount);
+ if(state.timer)clearTimeout(state.timer);
  if(state.running)return;
- state.running=true;
- (async()=>{try{while(state.desired!==state.baseActive){const result=await api(path+type,{method:"POST",body:"{}"});state.baseActive=!!result.active;state.baseCount=Number(result.count)||0;if(state.desired===state.baseActive){paintPostAction(post.id,type,state.baseActive,state.baseCount)}else{paintPostAction(post.id,type,state.desired,Math.max(0,state.baseCount+(state.desired?1:-1)))}}}catch(err){state.desired=state.baseActive;paintPostAction(post.id,type,state.baseActive,state.baseCount);alert(err.message)}finally{state.running=false;if(state.desired===state.baseActive)postActionSync.delete(key)}})();
+ state.timer=setTimeout(async()=>{
+  state.timer=null;state.running=true;
+  try{
+   while(state.desired!==state.baseActive){
+    const target=state.desired;
+    const result=await api(path+type,{method:"POST",body:"{}"});
+    state.baseActive=typeof result.active==="boolean"?result.active:target;
+    state.baseCount=Number(result.count)||0;
+    paintPostAction(post.id,type,state.desired,Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)));
+   }
+  }catch(err){state.desired=state.baseActive;paintPostAction(post.id,type,state.baseActive,state.baseCount);console.error("NOTE action failed:",err)}
+  finally{state.running=false;if(state.desired===state.baseActive&&!state.timer)postActionSync.delete(key)}
+ },90);
 }
 function openReplyComposer(post,path){
  const overlay=document.createElement("div");overlay.className="social-dialog reply-dialog";
