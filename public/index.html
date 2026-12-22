@@ -606,6 +606,7 @@ async function handleRouteChange(){
  let hash=location.hash||"#/home";
  if(isAuthenticated()&&(/^#\/(login)?$/.test(hash)||hash==="#/")){hash="#/home";navHistory[navHistoryIndex]=hash;history.replaceState({note:true,noteIndex:navHistoryIndex},"",hash)}
  if(!isAuthenticated()){
+  if(location.hash!=="#/login"){navHistory[navHistoryIndex]="#/login";history.replaceState({note:true,noteIndex:navHistoryIndex},"","#/login");}
   $("settingsOverlay").classList.add("hidden");$("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");
   $("composer").classList.add("hidden");$("settingsButton").classList.add("hidden");$("auth").classList.remove("hidden");
   document.body.classList.add("auth-mode");$("feed").replaceChildren();
@@ -756,7 +757,7 @@ function updatePostCache(post){
   article.dataset.authorId=String(saved.author_id||saved.user_id||"");
   const name=article.querySelector(".post-head .name");
   const handle=article.querySelector(".post-head .handle");
-  const avatar=article.querySelector(".post-head .avatar");
+  const avatar=article.querySelector(":scope > .avatar");
   if(name)name.textContent=saved.display_name||saved.username||"کاربر";
   if(handle)handle.textContent=saved.username?"@"+saved.username:"";
   if(avatar){
@@ -792,7 +793,7 @@ function applyUserProfileSnapshot(user){
  }
 }
 
-$("profileBack").onclick=()=>{if(profileReturnToHome){profileReturnToHome=false;goBack("#/home");return}goBack("#/home")};
+$("profileBack").onclick=()=>{if(profileReturnToHome){profileReturnToHome=false;routeTo("#/home",true);return}goBack("#/home")};
 $("editProfileButton").onclick=()=>{
  const p=activeProfile;selectedAvatarData="";selectedCoverData="";
  $("editDisplayName").value=p.display_name||"";$("editBio").value=p.bio||"";$("editLocation").value=p.location||"";$("editWebsite").value=p.website||"";
@@ -924,7 +925,7 @@ function openReplyComposer(post,path){
  composer.append(mine,input);card.append(composer);
  const footer=document.createElement("footer");footer.className="reply-modal-foot";const counter=document.createElement("span");counter.textContent="۰ / ۵۰۰";const send=document.createElement("button");send.type="button";send.className="reply-send";send.textContent="پاسخ";send.disabled=true;
  input.addEventListener("input",()=>{const n=input.value.length;counter.textContent=new Intl.NumberFormat("fa-IR").format(n)+" / ۵۰۰";send.disabled=!input.value.trim()||n>500});
- send.onclick=async()=>{const body=input.value.trim();if(!body||send.disabled)return;send.disabled=true;send.textContent="در حال ارسال…";try{await api(path+"reply",{method:"POST",body:JSON.stringify({body})});overlay.remove();await showThread(post.id);await loadPosts()}catch(err){send.disabled=false;send.textContent="پاسخ";alert(err.message)}};
+ send.onclick=async()=>{const body=input.value.trim();if(!body||send.disabled)return;send.disabled=true;send.textContent="در حال ارسال…";try{await api(path+"reply",{method:"POST",body:JSON.stringify({body})});overlay.remove();await showThread(post.id,{fromRoute:location.hash.startsWith("#/post/")});await loadPosts()}catch(err){send.disabled=false;send.textContent="پاسخ";alert(err.message)}};
  footer.append(counter,send);card.append(footer);overlay.append(card);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay);setTimeout(()=>input.focus(),40);
 }
 function renderPostCard(post){
@@ -950,7 +951,7 @@ function renderPostCard(post){
   article.addEventListener("click",event=>{if(event.target.closest("button,a"))return;if(post.id)routeTo("#/post/"+encodeURIComponent(post.id))});
   return article;
 }
-async async function showThread(id,options={}){try{const d=await api("/posts/"+encodeURIComponent(id));const overlay=document.createElement("div");overlay.className="social-dialog note-thread-dialog";const card=document.createElement("div");card.className="social-dialog-card";const title=document.createElement("h2");title.textContent="گفت‌وگو";card.append(title,renderPostCard(d.post));for(const r of d.replies||[])card.append(renderPostCard(r));const close=document.createElement("button");close.textContent="بستن";close.onclick=()=>{overlay.remove();if(options.fromRoute)goBack("#/home")};card.append(close);overlay.append(card);overlay.onclick=e=>{if(e.target===overlay){overlay.remove();if(options.fromRoute)goBack("#/home")}};document.querySelectorAll(".note-thread-dialog").forEach(x=>x.remove());document.body.append(overlay)}catch(e){alert(e.message)}}
+async function showThread(id,options={}){try{const d=await api("/posts/"+encodeURIComponent(id));const overlay=document.createElement("div");overlay.className="social-dialog note-thread-dialog";const card=document.createElement("div");card.className="social-dialog-card";const title=document.createElement("h2");title.textContent="گفت‌وگو";card.append(title,renderPostCard(d.post));for(const r of d.replies||[])card.append(renderPostCard(r));const close=document.createElement("button");close.textContent="بستن";close.onclick=()=>{overlay.remove();if(options.fromRoute)goBack("#/home")};card.append(close);overlay.append(card);overlay.onclick=e=>{if(e.target===overlay){overlay.remove();if(options.fromRoute)goBack("#/home")}};document.querySelectorAll(".note-thread-dialog").forEach(x=>x.remove());document.body.append(overlay)}catch(e){alert(e.message)}}
 function renderPosts(posts){
   const feed=$("feed");feed.replaceChildren();
   const canonical=(posts||[]).map(upsertPost);
