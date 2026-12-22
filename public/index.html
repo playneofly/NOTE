@@ -562,7 +562,7 @@ $("closeSettings").onclick=()=>{if(location.hash.startsWith("#/settings"))goHome
 $("settingsOverlay").onclick=e=>{if(e.target===$("settingsOverlay")){if(location.hash.startsWith("#/settings"))goHome();else $("settingsOverlay").classList.add("hidden")}};
 $("logout").onclick=async()=>{
   $("logout").disabled=true;
-  try{await api("/logout",{method:"POST",body:"{}"});$("settingsOverlay").classList.add("hidden");await refresh()}
+  try{await api("/logout",{method:"POST",body:"{}"});localStorage.removeItem("note_session_token");$("settingsOverlay").classList.add("hidden");await refresh()}
   catch(err){alert(err.message)}
   finally{$("logout").disabled=false}
 };
