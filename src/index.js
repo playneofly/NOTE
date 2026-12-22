@@ -268,13 +268,17 @@ async function handleApi(request, env) {
     const user = await currentUser(request, env);
     if (!user) return json({ error: "ابتدا وارد حساب شوید." }, 401);
     const input = await request.json().catch(() => null);
-    if (!input) return json({ error: "درخواست نامعتبر است." }, 400);
-    const displayName = String(input.displayName ?? "").trim();
-    const bio = String(input.bio ?? "").trim();
-    const location = String(input.location ?? "").trim();
-    const website = String(input.website ?? "").trim();
-    const avatarUrl = String(input.avatarUrl ?? "").trim();
-    const coverUrl = String(input.coverUrl ?? "").trim();
+    if (!input || typeof input !== "object") return json({ error: "درخواست نامعتبر است." }, 400);
+    const existing = await env.DB.prepare("SELECT display_name,bio,location,website,avatar_url,cover_url FROM users WHERE id=?").bind(user.id).first();
+    if (!existing) return json({ error: "کاربر پیدا نشد." }, 404);
+    const displayName = String(input.displayName ?? existing.display_name ?? "").trim();
+    const bio = String(input.bio ?? existing.bio ?? "").trim();
+    const location = String(input.location ?? existing.location ?? "").trim();
+    const website = String(input.website ?? existing.website ?? "").trim();
+    const hasAvatar = Object.prototype.hasOwnProperty.call(input, "avatarUrl") || Object.prototype.hasOwnProperty.call(input, "avatar");
+    const hasBanner = Object.prototype.hasOwnProperty.call(input, "bannerUrl") || Object.prototype.hasOwnProperty.call(input, "banner") || Object.prototype.hasOwnProperty.call(input, "coverUrl");
+    const avatarUrl = String(input.avatarUrl ?? input.avatar ?? existing.avatar_url ?? "").trim();
+    const coverUrl = String(input.bannerUrl ?? input.banner ?? input.coverUrl ?? existing.cover_url ?? "").trim();
     if (displayName.length < 1 || displayName.length > 40) return json({ error: "نام نمایشی باید بین ۱ تا ۴۰ کاراکتر باشد." }, 400);
     if (bio.length > 160) return json({ error: "بیوگرافی حداکثر ۱۶۰ کاراکتر است." }, 400);
     if (location.length > 60) return json({ error: "موقعیت مکانی بیش از حد طولانی است." }, 400);
@@ -284,12 +288,12 @@ async function handleApi(request, env) {
       try { parsedWebsite = new URL(website); } catch { return json({ error: "آدرس وب‌سایت معتبر نیست." }, 400); }
       if (!["http:","https:"].includes(parsedWebsite.protocol) || website.length > 500) return json({ error: "آدرس وب‌سایت باید با http یا https شروع شود." }, 400);
     }
-    const validImage = value => !value || (value.length <= 700000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(value));
-    if (!validImage(avatarUrl) || !validImage(coverUrl)) return json({ error: "تصویر نامعتبر یا بیش از حد بزرگ است. تصویر را دوباره انتخاب کنید." }, 400);
+    const validImage = value => !value || (value.length <= 280000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(value));
+    if ((hasAvatar && !validImage(avatarUrl)) || (hasBanner && !validImage(coverUrl))) return json({ error: "تصویر نامعتبر یا بیش از حد بزرگ است. تصویر را دوباره انتخاب کنید." }, 400);
     await env.DB.prepare("UPDATE users SET display_name=?, bio=?, location=?, website=?, avatar_url=?, cover_url=?, updated_at=datetime('now') WHERE id=?")
       .bind(displayName, bio, location, website, avatarUrl, coverUrl, user.id).run();
     const profile = await env.DB.prepare("SELECT id, username, display_name, bio, location, website, avatar_url, cover_url, created_at FROM users WHERE id=?").bind(user.id).first();
-    return json({ profile });
+    return json({ ok: true, profile, user: profile });
   }
 
 
