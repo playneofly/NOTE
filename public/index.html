@@ -293,6 +293,7 @@ body.auth-mode #auth{display:block!important;width:min(100%,400px);max-width:400
 @media(prefers-reduced-motion:reduce){#authForm .auth-submit[aria-busy=true] .auth-submit-label:before{animation:none}}
 
  .post-action.active,.post-action.active .count{color:var(--blue)!important}.post-action.active svg{stroke:currentColor;fill:none}.post-action .count{transition:color .16s ease}.post-action{transition:color .16s ease,background .16s ease,transform .16s ease}.note-notifications-dialog,.note-thread-dialog,.note-search-dialog{animation:noteDialogIn .18s ease-out}@keyframes noteDialogIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
+.note-toast{position:fixed;z-index:300;inset-inline-start:50%;bottom:calc(82px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);opacity:0;pointer-events:none;max-width:min(92vw,460px);padding:12px 18px;border:1px solid #ffffff24;border-radius:14px;background:#171a1f;color:var(--text);box-shadow:0 12px 36px #0009;font-size:13px;font-weight:700;transition:opacity .2s ease,transform .2s ease}.note-toast.visible{opacity:1;transform:translate(-50%,0)}.note-toast[data-type="error"]{border-color:#f9188066;color:#ff7bb1}.settings-item,.social-list-item{gap:12px}.social-list-item{display:flex;align-items:center;line-height:1.8;padding:12px 0;border-bottom:1px solid var(--border)}
 </style>
 </head>
 <body class="auth-mode">
@@ -584,6 +585,12 @@ $("closeCompose").onclick=closeComposeModal;
 $("composeOverlay").onclick=e=>{if(e.target===$("composeOverlay"))closeComposeModal()};
 $("submitCompose").onclick=()=>$("postForm").requestSubmit();
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("composeOverlay").classList.contains("hidden"))closeComposeModal()});
+function showToast(message,type="success"){
+ let host=document.getElementById("noteToast");
+ if(!host){host=document.createElement("div");host.id="noteToast";host.className="note-toast";host.setAttribute("role","status");host.setAttribute("aria-live","polite");document.body.append(host)}
+ host.textContent=String(message||"");host.dataset.type=type;host.classList.add("visible");
+ clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>host.classList.remove("visible"),2600);
+}
 function routeTo(hash,replace=false,render=true){
  if(!hash)hash="#/home";
  if(isAuthenticated()&&(/^#\/(login)?$/.test(hash)||hash==="#/"))hash="#/home";
@@ -844,10 +851,11 @@ $("profileFollow").onclick=async()=>{
 };
 
 const postActionPending=inFlightRequests;
+const actionDelegationBound=new WeakSet();
 function bindPostActionDelegation(container){
- if(!container||container.dataset.actionsBound==="1")return;container.dataset.actionsBound="1";
+ if(!container||actionDelegationBound.has(container))return;actionDelegationBound.add(container);
  container.addEventListener("click",event=>{
-  const button=event.target.closest("[data-post-action]");if(!button||!container.contains(button))return;
+  const button=event.target.closest?.("[data-post-action]");if(!button||!container.contains(button))return;
   event.preventDefault();event.stopPropagation();const article=button.closest(".post"),post=article?.__notePost,type=button.dataset.postAction;
   if(!post||!type)return;const path="/posts/"+encodeURIComponent(post.id)+"/";
   if(type==="reply"){openReplyComposer(post,path);return}
@@ -855,7 +863,7 @@ function bindPostActionDelegation(container){
   if(["like","repost","bookmark"].includes(type))togglePostAction(post,type,path);
  });
 }
-bindPostActionDelegation($("feed"));bindPostActionDelegation($("profilePosts"));
+bindPostActionDelegation(document);
 
  const postActionFields={like:{flag:"is_liked",count:"likes_count",responseFlag:"liked",responseCount:"likesCount"},repost:{flag:"is_reposted",count:"reposts_count",responseFlag:"reposted",responseCount:"repostsCount"},bookmark:{flag:"is_bookmarked",count:null,responseFlag:"bookmarked",responseCount:null}};
  function paintPostAction(postId,type,active,count,pending=false){
