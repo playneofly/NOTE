@@ -40,11 +40,17 @@ function cookieValue(request, name) {
 }
 
 function sessionCookie(token, maxAge = SESSION_TTL) {
-  return `note_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
+  return `note_session=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
+}
+
+function bearerToken(request) {
+  const value = request.headers.get("Authorization") || "";
+  const match = value.match(/^Bearer\\s+(.+)$/i);
+  return match ? match[1].trim() : null;
 }
 
 async function currentUser(request, env) {
-  const token = cookieValue(request, "note_session");
+  const token = cookieValue(request, "note_session") || bearerToken(request);
   if (!token) return null;
   const tokenHash = await digest(token);
   const row = await env.DB.prepare(
@@ -137,7 +143,7 @@ async function handleApi(request, env) {
       await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
         .bind(tokenHash, id, Math.floor(Date.now() / 1000) + SESSION_TTL).run();
       stage = "complete";
-      return json({ user: { id, username, display_name: displayName } }, 201, { "set-cookie": sessionCookie(token) });
+      return json({ user: { id, username, display_name: displayName }, token }, 201, { "set-cookie": sessionCookie(token) });
     } catch (error) {
       const detail = String(error?.message || error).slice(0, 240);
       if (createdUserId) {
@@ -164,11 +170,11 @@ async function handleApi(request, env) {
     const token = toBase64(crypto.getRandomValues(new Uint8Array(32)));
     await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
       .bind(await digest(token), user.id, Math.floor(Date.now() / 1000) + SESSION_TTL).run();
-    return json({ user: { id: user.id, username: user.username, display_name: user.display_name } }, 200, { "set-cookie": sessionCookie(token) });
+    return json({ user: { id: user.id, username: user.username, display_name: user.display_name }, token }, 200, { "set-cookie": sessionCookie(token) });
   }
 
   if (path === "/api/logout" && method === "POST") {
-    const token = cookieValue(request, "note_session");
+    const token = cookieValue(request, "note_session") || bearerToken(request);
     if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await digest(token)).run();
     return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
   }
@@ -451,11 +457,30 @@ export default {
       return new Response(apk.body, { status: 200, headers });
     }
     if (url.pathname.startsWith("/api/")) {
+      const origin = request.headers.get("Origin");
+      const configured = String(env.CORS_ORIGIN || "").split(",").map(v => v.trim()).filter(Boolean);
+      const allowed = !origin || origin === url.origin || configured.includes(origin);
+      const cors = new Headers();
+      cors.set("Vary", "Origin");
+      if (origin && allowed) {
+        cors.set("Access-Control-Allow-Origin", origin);
+        cors.set("Access-Control-Allow-Credentials", "true");
+        cors.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+        cors.set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+      }
+      if (!allowed) return json({ error: "مبدأ درخواست مجاز نیست." }, 403);
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
       try {
-        return await handleApi(request, env);
+        const response = await handleApi(request, env);
+        const headers = new Headers(response.headers);
+        cors.forEach((value, key) => headers.set(key, value));
+        return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
       } catch (error) {
         console.error("NOTE API error:", error);
-        return json({ error: "خطای داخلی سرور." }, 500);
+        const response = json({ error: "خطای داخلی سرور." }, 500);
+        const headers = new Headers(response.headers);
+        cors.forEach((value, key) => headers.set(key, value));
+        return new Response(response.body, { status: response.status, headers });
       }
     }
     return env.ASSETS.fetch(request);
