@@ -257,9 +257,44 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 }
 .settings-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid var(--border)}.settings-toggle-row>span{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:7px;line-height:1.7}.settings-toggle-row b{display:block;font-size:14px;line-height:1.6}.settings-toggle-row small{display:block;color:var(--muted);font-size:12px;line-height:1.9;white-space:normal}
  .tabs{display:flex;gap:8px;margin:18px 0 16px;padding:5px;border:1px solid var(--border);border-radius:14px;background:#111315}.tabs button{flex:1;background:transparent;color:var(--muted);border:1px solid transparent;border-radius:10px;padding:11px 8px;transition:background .16s,color .16s,border-color .16s}.tabs button.active{background:#1d9bf022;color:var(--text);border-color:#1d9bf055;box-shadow:0 2px 10px #1d9bf018}
- </style>
+ 
+/* Auth-only layout and visual system */
+body.auth-mode{min-height:100dvh;overflow-x:hidden}
+body.auth-mode .shell{display:block;width:100%;min-height:100dvh;background:var(--bg)}
+body.auth-mode .shell>header,body.auth-mode .shell>.desktop-nav,body.auth-mode .shell>.left-sidebar,body.auth-mode .mobile-nav,body.auth-mode .mobile-fab{display:none!important}
+body.auth-mode .shell>main{width:100%;max-width:none;min-height:100dvh;margin:0;padding:24px;display:flex;align-items:center;justify-content:center;border:0;background:var(--bg)}
+body.auth-mode .shell>main>section:not(#auth){display:none!important}
+body.auth-mode #auth{display:block!important;width:min(100%,400px);max-width:400px;margin:0;padding:34px 30px 30px;border:1px solid var(--border);border-radius:26px;background:var(--surface)!important;color:var(--text);box-shadow:0 24px 80px #0002,0 4px 18px #0001}
+#auth .auth-brand{direction:ltr;text-align:center;font-size:34px;font-weight:900;letter-spacing:-2.2px;line-height:1.2;color:var(--text);margin:0 0 18px}
+#auth .auth-brand span{color:var(--blue)}
+#auth>h1{font-size:23px;line-height:1.5;text-align:center;margin:0 0 4px}
+#auth .auth-welcome{margin:0 0 24px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9}
+#auth .auth-tabs{display:flex;gap:4px;margin:0 0 22px;padding:4px;border:1px solid var(--border);border-radius:14px;background:var(--bg)}
+#auth .auth-tabs button{flex:1;min-height:42px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:14px;font-weight:700;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
+#auth .auth-tabs button.active{background:var(--surface);color:var(--text);box-shadow:0 2px 9px #0002,0 0 0 1px var(--border)}
+#authForm .auth-field{margin:0 0 16px}
+#authForm label{margin:0 0 7px;font-size:13px;color:var(--text)}
+#authForm input{height:48px;min-height:48px;padding:0 14px;border:1px solid var(--border);border-radius:12px;background:var(--bg)!important;color:var(--text)!important;font-size:14px;box-shadow:none;transition:border-color .18s ease,box-shadow .18s ease}
+#authForm input::placeholder{color:var(--muted);opacity:.85}
+#authForm input:focus{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 16%,transparent)}
+#authForm .auth-password-field{position:relative;display:flex;align-items:center}
+#authForm .auth-password-field input{padding-inline-end:52px}
+#authForm .password-toggle{position:absolute;inset-inline-end:5px;top:5px;width:38px;height:38px;padding:0;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--muted)}
+#authForm .password-toggle:hover{background:var(--surface);color:var(--text)}
+#authForm .password-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#authForm .auth-alert{margin:0 0 16px;padding:11px 13px;border:1px solid #f044554d;border-radius:12px;background:#f0445512;color:#ff6b78;font-size:12px;line-height:1.8}
+#authForm .actions{display:block;margin-top:20px}
+#authForm .auth-submit{width:100%;height:48px;min-height:48px;padding:0 18px;border-radius:12px;background:var(--blue);color:#fff;font-size:14px;font-weight:800;box-shadow:0 7px 18px color-mix(in srgb,var(--blue) 22%,transparent);transition:transform .16s ease,opacity .16s ease,box-shadow .16s ease}
+#authForm .auth-submit:hover:not(:disabled){background:var(--blue2);transform:translateY(-1px)}
+#authForm .auth-submit:disabled{opacity:.7;cursor:wait;box-shadow:none}
+#authForm .auth-submit[aria-busy=true] .auth-submit-label:before{content:"";display:inline-block;width:13px;height:13px;margin-inline-end:9px;vertical-align:-2px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:auth-spin .7s linear infinite}
+@keyframes auth-spin{to{transform:rotate(360deg)}}
+@media(max-width:520px){body.auth-mode .shell>main{padding:18px;align-items:center}body.auth-mode #auth{padding:30px 22px 24px;border-radius:22px}#auth .auth-brand{font-size:31px}}
+@media(prefers-reduced-motion:reduce){#authForm .auth-submit[aria-busy=true] .auth-submit-label:before{animation:none}}
+
+</style>
 </head>
-<body>
+<body class="auth-mode">
 <div class="shell">
   <aside class="left-sidebar" aria-label="اطلاعات NOTE"><div class="search-shell"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span>جست‌وجو در NOTE</span></div><div class="side-card"><div class="side-note-mark">NOTE.</div><h2>جایی برای نوشته‌های تو</h2><p>ایده‌ها، فکرها و نوشته‌هایت را منتشر کن و صدای خودت را پیدا کن.</p></div><div class="side-card"><h2>به NOTE خوش آمدی</h2><p>یک فضای ساده برای نوشتن، خواندن و دنبال‌کردن نوشته‌های دیگران.</p></div></aside>
   <header>
@@ -328,16 +363,20 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
         </div>
       </div>
     </section>
-    <section id="auth" class="panel">
+    <section id="auth" class="panel" aria-labelledby="authTitle">
+      <div class="auth-brand" aria-label="NOTE">NOTE<span>.</span></div>
       <h1 id="authTitle">ورود به NOTE</h1>
-      <p class="muted">برای خواندن و نوشتن، وارد حساب خودت شو.</p>
-      <div class="tabs"><button id="loginTab" class="active">ورود</button><button id="registerTab">ساخت حساب</button></div>
-      <form id="authForm">
-        <div id="displayWrap" class="hidden"><label for="displayName">نام نمایشی</label><input id="displayName" maxlength="40" autocomplete="name" placeholder="نامی که همه می‌بینند"></div>
-        <label for="username">یوزرنیم</label><input id="username" maxlength="20" autocomplete="username" placeholder="مثلاً note_user" required>
-        <label for="password">رمز عبور</label><input id="password" type="password" minlength="8" autocomplete="current-password" placeholder="حداقل ۸ کاراکتر" required>
-        <div class="actions"><button id="authSubmit" type="submit">ورود</button></div>
-        <div id="authError" class="error"></div>
+      <p class="auth-welcome">خوش آمدی؛ برای ادامه وارد حساب خودت شو.</p>
+      <div class="tabs auth-tabs" role="tablist" aria-label="نوع ورود">
+        <button id="loginTab" class="active" type="button" role="tab" aria-selected="true" aria-controls="authForm">ورود</button>
+        <button id="registerTab" type="button" role="tab" aria-selected="false" aria-controls="authForm">ساخت حساب</button>
+      </div>
+      <form id="authForm" novalidate>
+        <div id="displayWrap" class="auth-field hidden"><label for="displayName">نام نمایشی</label><input id="displayName" maxlength="40" autocomplete="name" placeholder="نامی که همه می‌بینند"></div>
+        <div class="auth-field"><label for="username">نام کاربری</label><input id="username" maxlength="20" autocomplete="username" placeholder="مثلاً note_user" required></div>
+        <div class="auth-field"><label for="password">رمز عبور</label><div class="auth-password-field"><input id="password" type="password" minlength="8" autocomplete="current-password" placeholder="حداقل ۸ کاراکتر" required><button id="passwordToggle" class="password-toggle" type="button" aria-label="نمایش رمز عبور" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+        <div id="authError" class="auth-alert hidden" role="alert" aria-live="polite"></div>
+        <div class="actions"><button id="authSubmit" class="auth-submit" type="submit"><span class="auth-submit-label">ورود</span></button></div>
       </form>
     </section>
     <section id="profileView" class="panel hidden">
@@ -449,23 +488,40 @@ async function api(path,options={}) {
   if(!response.ok) throw new Error([data.error||"درخواست انجام نشد.",data.stage?("مرحله: "+data.stage):"",data.detail?("جزئیات: "+data.detail):""].filter(Boolean).join(" — "));
   return data;
 }
+function setAuthError(text){
+ const box=$("authError");box.textContent=text||"";box.classList.toggle("hidden",!text);
+}
 function setMode(next){
   mode=next;const registering=mode==="register";
   $("authTitle").textContent=registering?"ساخت حساب NOTE":"ورود به NOTE";
   $("displayWrap").classList.toggle("hidden",!registering);
-  $("authSubmit").textContent=registering?"ثبت‌نام":"ورود";
+  $("authSubmit").querySelector(".auth-submit-label").textContent=registering?"ساخت حساب":"ورود";
   $("loginTab").classList.toggle("active",!registering);$("registerTab").classList.toggle("active",registering);
-  $("password").autocomplete=registering?"new-password":"current-password";message("authError","");
+  $("loginTab").setAttribute("aria-selected",String(!registering));$("registerTab").setAttribute("aria-selected",String(registering));
+  $("password").autocomplete=registering?"new-password":"current-password";setAuthError("");
 }
 $("loginTab").onclick=()=>setMode("login");$("registerTab").onclick=()=>setMode("register");
+$("passwordToggle").onclick=()=>{
+ const visible=$("password").type==="password";$("password").type=visible?"text":"password";
+ $("passwordToggle").setAttribute("aria-pressed",String(visible));
+ $("passwordToggle").setAttribute("aria-label",visible?"مخفی کردن رمز عبور":"نمایش رمز عبور");
+};
 $("authForm").onsubmit=async e=>{
-  e.preventDefault();message("authError","");
+  e.preventDefault();setAuthError("");
+  if(!$("authForm").reportValidity())return;
+  const submit=$("authSubmit"),label=submit.querySelector(".auth-submit-label");
+  if(submit.disabled)return;
+  submit.disabled=true;submit.setAttribute("aria-busy","true");label.textContent="لطفاً صبر کنید...";
   try{
-    const payload={username:$("username").value,password:$("password").value};
-    if(mode==="register")payload.displayName=$("displayName").value;
+    const payload={username:$("username").value.trim(),password:$("password").value};
+    if(mode==="register")payload.displayName=$("displayName").value.trim();
     await api(mode==="register"?"/register":"/login",{method:"POST",body:JSON.stringify(payload)});
     $("password").value="";await refresh();
-  }catch(err){message("authError",err.message)}
+  }catch(err){setAuthError(err.message)}
+  finally{
+    submit.disabled=false;submit.removeAttribute("aria-busy");
+    if(document.body.classList.contains("auth-mode"))label.textContent=mode==="register"?"ساخت حساب":"ورود";
+  }
 };
 $("settingsButton").onclick=()=>openSettingsPage("overview",true);$("navNotifications")?.addEventListener("click",async()=>{try{const d=await api("/notifications");await api("/notifications",{method:"POST",body:"{}"});const o=document.createElement("div");o.className="social-dialog";const c=document.createElement("div");c.className="social-dialog-card";const t=document.createElement("h2");t.textContent="اعلان‌ها";c.append(t);const v={like:"نوشته‌ات را پسندید",repost:"نوشته‌ات را بازنشر کرد",reply:"به نوشته‌ات پاسخ داد",quote:"نوشته‌ات را نقل‌قول کرد"};for(const n of d.notifications){const x=document.createElement("div");x.className="social-list-item";x.textContent=(n.display_name||n.username)+" "+(v[n.type]||"با تو تعامل کرد");c.append(x)}const b=document.createElement("button");b.textContent="بستن";b.onclick=()=>o.remove();c.append(b);o.append(c);document.body.append(o)}catch(e){alert(e.message)}});$("navBookmarks")?.addEventListener("click",async()=>{try{const d=await api("/bookmarks");renderPosts(d.posts);routeTo("#/bookmarks")}catch(e){alert(e.message)}});$("navSearch")?.addEventListener("click",async()=>{const q=prompt("نام کاربر یا عبارت را جست‌وجو کن:");if(!q)return;try{const d=await api("/search?q="+encodeURIComponent(q));const o=document.createElement("div");o.className="social-dialog";const c=document.createElement("div");c.className="social-dialog-card";const t=document.createElement("h2");t.textContent="نتایج جست‌وجو";c.append(t);for(const u of d.users){const b=document.createElement("button");b.className="settings-inline-btn";b.textContent=(u.display_name||u.username)+" @"+u.username;b.onclick=()=>{o.remove();openProfile(u.username)};c.append(b)}for(const p of d.posts)c.append(renderPostCard(p));const x=document.createElement("button");x.textContent="بستن";x.onclick=()=>o.remove();c.append(x);o.append(c);document.body.append(o)}catch(e){alert(e.message)}});
 $("closeSettings").onclick=()=>{if(location.hash.startsWith("#/settings"))goHome();else $("settingsOverlay").classList.add("hidden")};
@@ -687,6 +743,7 @@ async function refresh(){
   try{const data=await api("/me");const loggedIn=!!data.user;dataViewer=data.user;
     const composerAvatar=$("composerAvatar");
     if(composerAvatar){composerAvatar.replaceChildren();if(loggedIn&&data.user.avatar_url){const image=document.createElement("img");image.src=data.user.avatar_url;image.alt="";composerAvatar.append(image)}else composerAvatar.textContent=(loggedIn?(data.user.display_name||data.user.username||"N"):"N").slice(0,1)}
+    document.body.classList.toggle("auth-mode",!loggedIn);
     $("auth").classList.toggle("hidden",loggedIn);$("composer").classList.toggle("hidden",!loggedIn);$("settingsButton").classList.toggle("hidden",!loggedIn);
     $("currentUser").textContent=loggedIn?data.user.display_name:"";
     $("composerName").textContent=loggedIn?(data.user.display_name||""):"";$("composerHandle").textContent=loggedIn?"@"+data.user.username:"";
@@ -694,7 +751,7 @@ async function refresh(){
     $("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("feed").parentElement.classList.remove("hidden");
     $("settingsDisplayName").textContent=loggedIn?(data.user.display_name||"—"):"—";
     $("settingsUsername").textContent=loggedIn?(data.user.username?"@"+data.user.username:"—"):"—";$("settingsAccountName").textContent=loggedIn?(data.user.display_name||"—"):"—";$("settingsAccountUsername").textContent=loggedIn?("@"+data.user.username):"—";$("settingsJoined").textContent=loggedIn&&data.user.created_at?new Date(data.user.created_at.replace(" ","T")+"Z").toLocaleDateString("fa-IR"):"—";
-  }catch{$("auth").classList.remove("hidden");$("composer").classList.add("hidden")}
+  }catch{dataViewer=null;document.body.classList.add("auth-mode");$("auth").classList.remove("hidden");$("composer").classList.add("hidden");$("settingsButton").classList.add("hidden")}
   await loadPosts();
   if(dataViewer && location.hash.startsWith("#/@")){const requested=decodeURIComponent(location.hash.slice(3));if(requested)await openProfile(requested)}
 }
