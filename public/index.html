@@ -506,23 +506,52 @@ $("passwordToggle").onclick=()=>{
  $("passwordToggle").setAttribute("aria-pressed",String(visible));
  $("passwordToggle").setAttribute("aria-label",visible?"مخفی کردن رمز عبور":"نمایش رمز عبور");
 };
-$("authForm").onsubmit=async e=>{
-  e.preventDefault();setAuthError("");
-  if(!$("authForm").reportValidity())return;
-  const submit=$("authSubmit"),label=submit.querySelector(".auth-submit-label");
-  if(submit.disabled)return;
+$("authForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  setAuthError("");
+  const form=$("authForm"),submit=$("authSubmit"),label=submit.querySelector(".auth-submit-label");
+  if(!form.reportValidity()||submit.disabled)return;
+  const submittedMode=mode;
   submit.disabled=true;submit.setAttribute("aria-busy","true");label.textContent="لطفاً صبر کنید...";
   try{
-    const payload={username:$("username").value.trim(),password:$("password").value};
-    if(mode==="register")payload.displayName=$("displayName").value.trim();
-    await api(mode==="register"?"/register":"/login",{method:"POST",body:JSON.stringify(payload)});
-    $("password").value="";await refresh();
-  }catch(err){setAuthError(err.message)}
-  finally{
-    submit.disabled=false;submit.removeAttribute("aria-busy");
-    if(document.body.classList.contains("auth-mode"))label.textContent=mode==="register"?"ساخت حساب":"ورود";
+    const payload={
+      username:$("username").value.trim(),
+      password:$("password").value
+    };
+    if(submittedMode==="register")payload.displayName=$("displayName").value.trim();
+
+    // The API authenticates with an HttpOnly note_session cookie, not a JS-readable token.
+    const result=await api(submittedMode==="register"?"/register":"/login",{
+      method:"POST",body:JSON.stringify(payload)
+    });
+    if(!result||!result.user)throw new Error("ورود انجام شد، اما اطلاعات کاربر از سرور دریافت نشد.");
+
+    // Verify that the browser accepted the session cookie before leaving Auth.
+    const session=await api("/me");
+    if(!session||!session.user)throw new Error("پاسخ ورود موفق بود، اما نشست کاربری تأیید نشد. کوکی نشست ذخیره نشده است.");
+
+    $("password").value="";
+    dataViewer=session.user;
+    await refresh({strict:true});
+    if(!dataViewer)throw new Error("نشست کاربری تأیید نشد؛ دوباره تلاش کن.");
+
+    $("settingsOverlay").classList.add("hidden");
+    $("profileView").classList.add("hidden");
+    $("profileEditor").classList.add("hidden");
+    $("auth").classList.add("hidden");
+    document.body.classList.remove("auth-mode");
+    routeTo("#/home",true);
+    showMain();
+    window.scrollTo({top:0,behavior:"instant"});
+    await loadPosts();
+  }catch(err){
+    setAuthError(err&&err.message?err.message:"خطای نامشخص هنگام ورود به حساب.");
+  }finally{
+    submit.disabled=false;
+    submit.removeAttribute("aria-busy");
+    if(document.body.classList.contains("auth-mode"))label.textContent=submittedMode==="register"?"ساخت حساب":"ورود";
   }
-};
+});
 $("settingsButton").onclick=()=>openSettingsPage("overview",true);$("navNotifications")?.addEventListener("click",async()=>{try{const d=await api("/notifications");await api("/notifications",{method:"POST",body:"{}"});const o=document.createElement("div");o.className="social-dialog";const c=document.createElement("div");c.className="social-dialog-card";const t=document.createElement("h2");t.textContent="اعلان‌ها";c.append(t);const v={like:"نوشته‌ات را پسندید",repost:"نوشته‌ات را بازنشر کرد",reply:"به نوشته‌ات پاسخ داد",quote:"نوشته‌ات را نقل‌قول کرد"};for(const n of d.notifications){const x=document.createElement("div");x.className="social-list-item";x.textContent=(n.display_name||n.username)+" "+(v[n.type]||"با تو تعامل کرد");c.append(x)}const b=document.createElement("button");b.textContent="بستن";b.onclick=()=>o.remove();c.append(b);o.append(c);document.body.append(o)}catch(e){alert(e.message)}});$("navBookmarks")?.addEventListener("click",async()=>{try{const d=await api("/bookmarks");renderPosts(d.posts);routeTo("#/bookmarks")}catch(e){alert(e.message)}});$("navSearch")?.addEventListener("click",async()=>{const q=prompt("نام کاربر یا عبارت را جست‌وجو کن:");if(!q)return;try{const d=await api("/search?q="+encodeURIComponent(q));const o=document.createElement("div");o.className="social-dialog";const c=document.createElement("div");c.className="social-dialog-card";const t=document.createElement("h2");t.textContent="نتایج جست‌وجو";c.append(t);for(const u of d.users){const b=document.createElement("button");b.className="settings-inline-btn";b.textContent=(u.display_name||u.username)+" @"+u.username;b.onclick=()=>{o.remove();openProfile(u.username)};c.append(b)}for(const p of d.posts)c.append(renderPostCard(p));const x=document.createElement("button");x.textContent="بستن";x.onclick=()=>o.remove();c.append(x);o.append(c);document.body.append(o)}catch(e){alert(e.message)}});
 $("closeSettings").onclick=()=>{if(location.hash.startsWith("#/settings"))goHome();else $("settingsOverlay").classList.add("hidden")};
 $("settingsOverlay").onclick=e=>{if(e.target===$("settingsOverlay")){if(location.hash.startsWith("#/settings"))goHome();else $("settingsOverlay").classList.add("hidden")}};
@@ -739,7 +768,7 @@ async function loadPosts(){
  try{const data=await api("/posts");if(data.authenticated===false){$("feed").replaceChildren();const empty=document.createElement("div");empty.className="empty";empty.textContent="برای دیدن نوشته‌ها، ابتدا وارد حساب خودت شو یا ثبت‌نام کن.";$("feed").append(empty);return}renderPosts(data.posts||[])}
  catch(error){$("feed").replaceChildren();const empty=document.createElement("div");empty.className="empty";empty.textContent="دریافت نوشته‌ها ممکن نشد.";$("feed").append(empty);console.error("NOTE feed load:",error)}
 }
-async function refresh(){
+async function refresh(options={}){
   try{const data=await api("/me");const loggedIn=!!data.user;dataViewer=data.user;
     const composerAvatar=$("composerAvatar");
     if(composerAvatar){composerAvatar.replaceChildren();if(loggedIn&&data.user.avatar_url){const image=document.createElement("img");image.src=data.user.avatar_url;image.alt="";composerAvatar.append(image)}else composerAvatar.textContent=(loggedIn?(data.user.display_name||data.user.username||"N"):"N").slice(0,1)}
@@ -751,7 +780,14 @@ async function refresh(){
     $("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("feed").parentElement.classList.remove("hidden");
     $("settingsDisplayName").textContent=loggedIn?(data.user.display_name||"—"):"—";
     $("settingsUsername").textContent=loggedIn?(data.user.username?"@"+data.user.username:"—"):"—";$("settingsAccountName").textContent=loggedIn?(data.user.display_name||"—"):"—";$("settingsAccountUsername").textContent=loggedIn?("@"+data.user.username):"—";$("settingsJoined").textContent=loggedIn&&data.user.created_at?new Date(data.user.created_at.replace(" ","T")+"Z").toLocaleDateString("fa-IR"):"—";
-  }catch{dataViewer=null;document.body.classList.add("auth-mode");$("auth").classList.remove("hidden");$("composer").classList.add("hidden");$("settingsButton").classList.add("hidden")}
+  }catch(error){
+    dataViewer=null;
+    document.body.classList.add("auth-mode");
+    $("auth").classList.remove("hidden");
+    $("composer").classList.add("hidden");
+    $("settingsButton").classList.add("hidden");
+    if(options.strict)throw error;
+  }
   await loadPosts();
   if(dataViewer && location.hash.startsWith("#/@")){const requested=decodeURIComponent(location.hash.slice(3));if(requested)await openProfile(requested)}
 }
