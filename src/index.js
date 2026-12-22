@@ -393,7 +393,7 @@ async function handleApi(request, env) {
     if(!q)return json({users:[],posts:[]});
     const term="%"+q.replace(/[%_]/g,"")+"%";
     const users=await env.DB.prepare("SELECT id,username,display_name,avatar_url FROM users WHERE username LIKE ? OR display_name LIKE ? LIMIT 20").bind(term,term).all();
-    const posts=await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url FROM posts p JOIN users u ON u.id=p.user_id WHERE p.body LIKE ? ORDER BY p.created_at DESC LIMIT 30").bind(term).all();
+    const posts=await env.DB.prepare("SELECT p.id,p.body,p.created_at,u.username,u.display_name,u.avatar_url,(SELECT COUNT(*) FROM post_likes l WHERE l.post_id=p.id) AS likes_count,(SELECT COUNT(*) FROM post_reposts r WHERE r.post_id=p.id) AS reposts_count,(SELECT COUNT(*) FROM post_replies rp WHERE rp.post_id=p.id) AS replies_count,EXISTS(SELECT 1 FROM post_likes l WHERE l.post_id=p.id AND l.user_id=?) AS is_liked,EXISTS(SELECT 1 FROM post_reposts r WHERE r.post_id=p.id AND r.user_id=?) AS is_reposted,EXISTS(SELECT 1 FROM post_bookmarks b WHERE b.post_id=p.id AND b.user_id=?) AS is_bookmarked FROM posts p JOIN users u ON u.id=p.user_id WHERE p.body LIKE ? ORDER BY p.created_at DESC LIMIT 30").bind(socialUser.id,socialUser.id,socialUser.id,term).all();
     return json({users:users.results||[],posts:posts.results||[]});
   }
   if(postParts.length===4&&postParts[1]==="api"&&postParts[2]==="posts"&&method==="GET"){
