@@ -103,7 +103,7 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 .compose-dialog #composer textarea{min-height:180px;font-size:16px}
 .post .avatar{width:40px;height:40px;min-width:40px}
 .post .body{font-size:14px;line-height:1.75}
-.post{position:relative;padding:15px 16px;border-bottom:1px solid var(--border);background:#000;transition:background .16s}.post:hover{background:#080808}.post-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:12px;max-width:440px}.post-action{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;min-width:42px}.post-action:hover{background:#1d9bf022;color:var(--blue)}.post-action.like.active,.post-action.like:hover{color:#f91880!important;background:#f9188018}.post-action.repost.active,.post-action.repost:hover{color:#00ba7c!important;background:#00ba7c18}.post-action.bookmark.active{color:var(--blue)!important;background:#1d9bf018}.post-action.active svg{stroke:currentColor}.post-action{transition:color .12s ease,background-color .12s ease,transform .12s ease}.post-action:active{transform:scale(.92)}.post-action svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.post-action .count{font-size:11px;min-width:5px}.social-dialog{position:fixed;inset:0;z-index:90;background:#5b708366;display:grid;place-items:center;padding:16px}.social-dialog-card{width:min(100%,560px);max-height:85vh;overflow:auto;background:#000;border:1px solid var(--border);border-radius:18px;padding:18px}.social-list-item{padding:13px 15px;border-bottom:1px solid var(--border)}
+.post{position:relative;padding:15px 16px;border-bottom:1px solid var(--border);background:#000;transition:background .16s}.post:hover{background:#080808}.post-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:12px;max-width:440px}.post-action{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;min-width:42px}.post-action:hover{background:#1d9bf022;color:var(--blue)}.post-action.like.active{color:#f91880;background:#f9188018}.post-action.repost.active{color:#00ba7c;background:#00ba7c18}.post-action.bookmark.active{color:var(--blue);background:#1d9bf018}.post-action.active svg{stroke:currentColor}.post-action{transition:color .12s ease,background-color .12s ease,transform .12s ease}.post-action:active{transform:scale(.92)}.post-action svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.post-action .count{font-size:11px;min-width:5px}.social-dialog{position:fixed;inset:0;z-index:90;background:#5b708366;display:grid;place-items:center;padding:16px}.social-dialog-card{width:min(100%,560px);max-height:85vh;overflow:auto;background:#000;border:1px solid var(--border);border-radius:18px;padding:18px}.social-list-item{padding:13px 15px;border-bottom:1px solid var(--border)}
 .post-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:16px 0 0;max-width:520px}
 .post-action{width:100%;min-width:0;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 10px;border:1px solid transparent;border-radius:12px;background:transparent;color:#8b9298;font-size:12px;font-weight:600;transition:background .16s,color .16s,border-color .16s,transform .16s}
 .post-action:hover{background:#1d9bf018;border-color:#1d9bf033;color:#62b7f5}.post-action:active{transform:scale(.94)}
@@ -255,7 +255,9 @@ main>section>h1{margin:22px 16px 0;font-size:19px}#feed{border-top:1px solid var
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
-</style>
+.settings-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid var(--border)}.settings-toggle-row>span{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:7px;line-height:1.7}.settings-toggle-row b{display:block;font-size:14px;line-height:1.6}.settings-toggle-row small{display:block;color:var(--muted);font-size:12px;line-height:1.9;white-space:normal}
+ .tabs{display:flex;gap:8px;margin:18px 0 16px;padding:5px;border:1px solid var(--border);border-radius:14px;background:#111315}.tabs button{flex:1;background:transparent;color:var(--muted);border:1px solid transparent;border-radius:10px;padding:11px 8px;transition:background .16s,color .16s,border-color .16s}.tabs button.active{background:#1d9bf022;color:var(--text);border-color:#1d9bf055;box-shadow:0 2px 10px #1d9bf018}
+ </style>
 </head>
 <body>
 <div class="shell">
@@ -404,6 +406,8 @@ async function loadServerSettings(){
  try{const data=await api("/settings");const s=data.settings||{};const map={privateAccount:!!s.is_private,mentionPolicy:s.mention_policy||"everyone",replyPolicy:s.reply_policy||"everyone",notifyLikes:!!s.notify_likes,notifyReposts:!!s.notify_reposts,notifyReplies:!!s.notify_replies,notifyFollows:!!s.notify_follows};document.querySelectorAll("[data-pref]").forEach(el=>{const key=el.dataset.pref;if(key in map){if(el.type==="checkbox")el.checked=map[key];else el.value=map[key]}})}catch(err){console.error("NOTE settings load:",err)}
 }
 async function loadBlockedUsers(){
+ if(!dataViewer){$("blockedUsersList").textContent="برای مشاهده فهرست، ابتدا وارد حساب شو.";return}
+ $("blockedUsersList").textContent="در حال دریافت فهرست…";
  try{const data=await api("/blocks");const host=$("blockedUsersList");host.replaceChildren();if(!data.blocks.length){host.textContent="هیچ کاربری مسدود نشده است.";return}for(const item of data.blocks){const row=document.createElement("div");row.className="setting-row";const label=document.createElement("span");label.textContent=(item.display_name||item.username)+" · @"+item.username;const btn=document.createElement("button");btn.className="settings-inline-btn";btn.textContent="رفع مسدودیت";btn.onclick=async()=>{try{await api("/blocks/"+encodeURIComponent(item.username),{method:"DELETE"});await loadBlockedUsers()}catch(e){alert(e.message)}};row.append(label,btn);host.append(row)}}catch(e){$("blockedUsersList").textContent=e.message}
 }
 $("addBlockButton").onclick=async()=>{const username=$("blockUsername").value.trim().replace(/^@/,"");if(!username)return;try{await api("/blocks",{method:"POST",body:JSON.stringify({username})});$("blockUsername").value="";await loadBlockedUsers()}catch(e){alert(e.message)}};
@@ -417,6 +421,7 @@ async function saveSettingsPreferences(){
  const btn=document.querySelector("[data-settings-content].active [data-save-settings]");if(btn){btn.textContent="ذخیره شد";setTimeout(()=>btn.textContent="ذخیره تنظیمات",1400)}
 }
 async function openSettingsPage(page="overview",rootRoute=false){
+ if(!dataViewer){$("settingsOverlay").classList.add("hidden");$("auth").scrollIntoView({behavior:"smooth"});return}
  $("settingsOverlay").classList.remove("hidden");$("settingsOverlay").querySelector(".settings-layout").classList.remove("mobile-detail");
  document.querySelectorAll(".settings-item").forEach(b=>b.classList.toggle("active",b.dataset.settingsPage===page));
  document.querySelectorAll(".settings-page").forEach(s=>s.classList.toggle("active",s.dataset.settingsContent===page));
@@ -533,8 +538,7 @@ async function openProfile(username){
     const p=data.profile;activeProfile=p;
     $("auth").classList.add("hidden");$("composer").classList.add("hidden");$("feed").parentElement.classList.add("hidden");$("profileEditor").classList.add("hidden");$("profileView").classList.remove("hidden");
     $("profileCover").style.backgroundImage=p.cover_url?"url("+JSON.stringify(p.cover_url)+")":"";applyProfileCrop(p.username);
-    $("profileAvatar").src=p.avatar_url||"";
-    $("profileAvatar").classList.toggle("hidden",!p.avatar_url);
+    if(p.avatar_url){$("profileAvatar").src=p.avatar_url;$("profileAvatar").classList.remove("hidden")}else{$("profileAvatar").removeAttribute("src");$("profileAvatar").classList.add("hidden")}
     $("profileAvatarFallback").classList.toggle("hidden",!!p.avatar_url);
     $("profileAvatarFallback").textContent=(p.display_name||p.username||"N").slice(0,1);
     $("profileName").textContent=p.display_name;
@@ -561,14 +565,17 @@ $("editProfileButton").onclick=()=>{
  const p=activeProfile;selectedAvatarData="";selectedCoverData="";
  $("editDisplayName").value=p.display_name||"";$("editBio").value=p.bio||"";$("editLocation").value=p.location||"";$("editWebsite").value=p.website||"";
  $("editAvatarFile").value="";$("editCoverFile").value="";applyProfileCrop(p.username);
- $("avatarPreview").classList.toggle("hidden",!p.avatar_url);if(p.avatar_url)$("avatarPreview").src=p.avatar_url;
- $("coverPreview").classList.toggle("hidden",!p.cover_url);if(p.cover_url)$("coverPreview").src=p.cover_url;
+ if(p.avatar_url){$("avatarPreview").src=p.avatar_url;$("avatarPreview").classList.remove("hidden")}else{$("avatarPreview").removeAttribute("src");$("avatarPreview").classList.add("hidden")}
+ if(p.cover_url){$("coverPreview").src=p.cover_url;$("coverPreview").classList.remove("hidden")}else{$("coverPreview").removeAttribute("src");$("coverPreview").classList.add("hidden")}
  $("profileView").classList.add("hidden");$("profileEditor").classList.remove("hidden");routeTo("#/@"+encodeURIComponent(p.username)+"/edit");
 };
 $("cancelProfileEdit").onclick=()=>{if(history.state&&history.state.note)history.back();else{$("profileEditor").classList.add("hidden");$("profileView").classList.remove("hidden")}};
 $("profileForm").onsubmit=async e=>{
  e.preventDefault();message("profileError","");
- try{saveProfileCrop();await api("/profile",{method:"PUT",body:JSON.stringify({displayName:$("editDisplayName").value,bio:$("editBio").value,location:$("editLocation").value,website:$("editWebsite").value,avatarUrl:selectedAvatarData||activeProfile.avatar_url||"",coverUrl:selectedCoverData||activeProfile.cover_url||""})});await openProfile(dataViewer.username)}
+ if(!dataViewer||!activeProfile){message("profileError","برای ویرایش پروفایل ابتدا وارد حساب شو.");return}
+ const website=$("editWebsite").value.trim();
+ if(website){let parsed;try{parsed=new URL(website)}catch{message("profileError","آدرس وب‌سایت معتبر نیست.");return}if(!["http:","https:"].includes(parsed.protocol)){message("profileError","فقط لینک‌های http و https پذیرفته می‌شوند.");return}}
+ try{saveProfileCrop();await api("/profile",{method:"PUT",body:JSON.stringify({displayName:$("editDisplayName").value,bio:$("editBio").value,location:$("editLocation").value,website,avatarUrl:selectedAvatarData||activeProfile.avatar_url||"",coverUrl:selectedCoverData||activeProfile.cover_url||""})});await openProfile(dataViewer.username)}
  catch(err){message("profileError",err.message)}
 };
 $("profileFollow").onclick=async()=>{
@@ -578,34 +585,34 @@ $("profileFollow").onclick=async()=>{
  catch(err){alert(err.message)}
 };
 
-const postActionSync=new Map();
- const postActionFields={like:["is_liked","likes_count"],repost:["is_reposted","reposts_count"],bookmark:["is_bookmarked",null]};
- function paintPostAction(postId,type,active,count){const selector='.post[data-post-id="'+CSS.escape(String(postId))+'"] .post-action.'+type;document.querySelectorAll(selector).forEach(x=>{x.classList.toggle("active",!!active);x.setAttribute("aria-pressed",active?"true":"false");const c=x.querySelector(".count");if(c)c.textContent=count?String(count):""})}
- function togglePostAction(post,type,path){
-  const key=String(post.id)+":"+type,fields=postActionFields[type]||[];
-  let state=postActionSync.get(key);
-  if(!state){const active=!!post[fields[0]];state={baseActive:active,baseCount:fields[1]?Number(post[fields[1]]||0):0,desired:active,running:false};postActionSync.set(key,state)}
-  state.desired=!state.desired;
-  const shown=fields[1]?Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)):0;
-  paintPostAction(post.id,type,state.desired,shown);
-  if(state.running)return;
-  state.running=true;
-  (async()=>{try{
-   while(state.desired!==state.baseActive){
-    const target=state.desired;
-    const result=await api(path+type,{method:"POST",body:JSON.stringify({active:target})});
-    state.baseActive=typeof result.active==="boolean"?result.active:target;
-    if(fields[1])state.baseCount=Number.isFinite(Number(result.count))?Number(result.count):Math.max(0,state.baseCount+(state.baseActive?1:-1));
-    post[fields[0]]=state.baseActive;if(fields[1])post[fields[1]]=state.baseCount;
-    const pending=fields[1]?Math.max(0,state.baseCount+(state.desired===state.baseActive?0:state.desired?1:-1)):0;
-    paintPostAction(post.id,type,state.desired,pending);
-   }
+const postActionPending=new Set();
+ const postActionFields={like:{flag:"is_liked",count:"likes_count",responseFlag:"liked",responseCount:"likesCount"},repost:{flag:"is_reposted",count:"reposts_count",responseFlag:"reposted",responseCount:"repostsCount"},bookmark:{flag:"is_bookmarked",count:null,responseFlag:"bookmarked",responseCount:null}};
+ function paintPostAction(postId,type,active,count,pending=false){
+  const selector='.post[data-post-id="'+CSS.escape(String(postId))+'"] .post-action.'+type;
+  document.querySelectorAll(selector).forEach(button=>{
+   button.classList.toggle("active",!!active);button.setAttribute("aria-pressed",active?"true":"false");
+   button.disabled=!!pending;button.setAttribute("aria-busy",pending?"true":"false");
+   const counter=button.querySelector(".count");if(counter&&count!==null&&count!==undefined)counter.textContent=count?String(count):"";
+  });
+ }
+ async function togglePostAction(post,type,path){
+  const fields=postActionFields[type];if(!fields||!dataViewer)return;
+  const key=String(post.id)+":"+type;if(postActionPending.has(key))return;
+  const previousActive=!!post[fields.flag],previousCount=fields.count?Math.max(0,Number(post[fields.count])||0):0;
+  const nextActive=!previousActive,nextCount=fields.count?Math.max(0,previousCount+(nextActive?1:-1)):null;
+  postActionPending.add(key);post[fields.flag]=nextActive;if(fields.count)post[fields.count]=nextCount;
+  paintPostAction(post.id,type,nextActive,nextCount,true);
+  try{
+   const result=await api(path+type,{method:"POST",body:JSON.stringify({active:nextActive})});
+   const finalActive=typeof result[fields.responseFlag]==="boolean"?result[fields.responseFlag]:!!result.active;
+   const finalCount=fields.count?Math.max(0,Number(result[fields.responseCount]??result.count)||0):null;
+   post[fields.flag]=finalActive;if(fields.count)post[fields.count]=finalCount;
+   paintPostAction(post.id,type,finalActive,finalCount,false);
   }catch(err){
-   state.desired=state.baseActive;post[fields[0]]=state.baseActive;if(fields[1])post[fields[1]]=state.baseCount;
-   paintPostAction(post.id,type,state.baseActive,fields[1]?state.baseCount:0);
+   post[fields.flag]=previousActive;if(fields.count)post[fields.count]=previousCount;
+   paintPostAction(post.id,type,previousActive,fields.count?previousCount:null,false);
    console.error("NOTE action failed:",err);if(typeof showToast==="function")showToast(String(err?.message||"خطا در ثبت عملیات"));
-  }finally{state.running=false;if(state.desired===state.baseActive)postActionSync.delete(key)}
-  })();
+  }finally{postActionPending.delete(key)}
  }
  function openQuoteComposer(post,path){
  const overlay=document.createElement("div");overlay.className="social-dialog quote-dialog";
@@ -671,7 +678,11 @@ function renderPosts(posts){
   if(!posts.length){feed.innerHTML='<div class="empty">هنوز نوشته‌ای منتشر نشده. اولین نفر باش!</div>';return}
   for(const post of posts)feed.append(renderPostCard(post));
 }
-async function loadPosts(){try{const data=await api("/posts");if(data.authenticated===false){$("feed").innerHTML='<div class="empty">برای دیدن نوشته‌ها، ابتدا وارد حساب خودت شو یا ثبت‌نام کن.</div>';return}renderPosts(data.posts)}catch{ $("feed").innerHTML='<div class="empty">دریافت نوشته‌ها ممکن نشد.</div>'}}
+async function loadPosts(){
+ if(!dataViewer){$("feed").replaceChildren();const empty=document.createElement("div");empty.className="empty";empty.textContent="برای دیدن نوشته‌ها، ابتدا وارد حساب خودت شو یا ثبت‌نام کن.";$("feed").append(empty);return}
+ try{const data=await api("/posts");if(data.authenticated===false){$("feed").replaceChildren();const empty=document.createElement("div");empty.className="empty";empty.textContent="برای دیدن نوشته‌ها، ابتدا وارد حساب خودت شو یا ثبت‌نام کن.";$("feed").append(empty);return}renderPosts(data.posts||[])}
+ catch(error){$("feed").replaceChildren();const empty=document.createElement("div");empty.className="empty";empty.textContent="دریافت نوشته‌ها ممکن نشد.";$("feed").append(empty);console.error("NOTE feed load:",error)}
+}
 async function refresh(){
   try{const data=await api("/me");const loggedIn=!!data.user;dataViewer=data.user;
     const composerAvatar=$("composerAvatar");
