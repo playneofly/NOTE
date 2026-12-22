@@ -483,8 +483,11 @@ $("settingsEditProfile").onclick=()=>{if(dataViewer){profileReturnToHome=true;$(
 let mode = "login";
 function message(id,text){$(id).textContent=text||""}
 async function api(path,options={}) {
-  const response=await fetch("/api"+path,{credentials:"same-origin",...options,headers:{"content-type":"application/json",...(options.headers||{})}});
+  const token=localStorage.getItem("note_session_token")||"";
+  const headers={"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{}),...(options.headers||{})};
+  const response=await fetch("/api"+path,{...options,credentials:"include",headers});
   const data=await response.json().catch(()=>({error:"پاسخ سرور نامعتبر است."}));
+  if(response.status===401 && path!=="/login" && path!=="/register") localStorage.removeItem("note_session_token");
   if(!response.ok) throw new Error([data.error||"درخواست انجام نشد.",data.stage?("مرحله: "+data.stage):"",data.detail?("جزئیات: "+data.detail):""].filter(Boolean).join(" — "));
   return data;
 }
@@ -520,15 +523,17 @@ $("authForm").addEventListener("submit",async e=>{
     };
     if(submittedMode==="register")payload.displayName=$("displayName").value.trim();
 
-    // The API authenticates with an HttpOnly note_session cookie, not a JS-readable token.
     const result=await api(submittedMode==="register"?"/register":"/login",{
       method:"POST",body:JSON.stringify(payload)
     });
     if(!result||!result.user)throw new Error("ورود انجام شد، اما اطلاعات کاربر از سرور دریافت نشد.");
-
-    // Verify that the browser accepted the session cookie before leaving Auth.
+    if(result.token){
+      localStorage.setItem("note_session_token",result.token);
+    }else{
+      throw new Error("سرور توکن نشست را برنگرداند؛ ورود کامل نشد.");
+    }
     const session=await api("/me");
-    if(!session||!session.user)throw new Error("پاسخ ورود موفق بود، اما نشست کاربری تأیید نشد. کوکی نشست ذخیره نشده است.");
+    if(!session||!session.user)throw new Error("نشست کاربری از طریق کوکی یا توکن تأیید نشد.");
 
     $("password").value="";
     dataViewer=session.user;
