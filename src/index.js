@@ -279,7 +279,11 @@ async function handleApi(request, env) {
     if (bio.length > 160) return json({ error: "بیوگرافی حداکثر ۱۶۰ کاراکتر است." }, 400);
     if (location.length > 60) return json({ error: "موقعیت مکانی بیش از حد طولانی است." }, 400);
     if (website.length > 200) return json({ error: "آدرس وب‌سایت بیش از حد طولانی است." }, 400);
-    if (website && (!/^https:\/\//i.test(website) || website.length > 500)) return json({ error: "آدرس وب‌سایت باید HTTPS باشد." }, 400);
+    if (website) {
+      let parsedWebsite;
+      try { parsedWebsite = new URL(website); } catch { return json({ error: "آدرس وب‌سایت معتبر نیست." }, 400); }
+      if (!["http:","https:"].includes(parsedWebsite.protocol) || website.length > 500) return json({ error: "آدرس وب‌سایت باید با http یا https شروع شود." }, 400);
+    }
     const validImage = value => !value || (value.length <= 700000 && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(value));
     if (!validImage(avatarUrl) || !validImage(coverUrl)) return json({ error: "تصویر نامعتبر یا بیش از حد بزرگ است. تصویر را دوباره انتخاب کنید." }, 400);
     await env.DB.prepare("UPDATE users SET display_name=?, bio=?, location=?, website=?, avatar_url=?, cover_url=?, updated_at=datetime('now') WHERE id=?")
@@ -347,14 +351,22 @@ async function handleApi(request, env) {
       const table=action==="like"?"post_likes":action==="repost"?"post_reposts":"post_bookmarks";
       const input=await request.json().catch(()=>({}));
       const found=await env.DB.prepare("SELECT 1 AS yes FROM "+table+" WHERE user_id=? AND post_id=?").bind(socialUser.id,postId).first();
-      // Idempotent writes: the client sends the exact desired state. Legacy callers
-      // without an explicit boolean keep the old toggle behavior.
+      // Desired-state writes are idempotent. D1 batches the write and authoritative
+      // state/count read together so the client never relies on a stale counter.
       const active=typeof input?.active==="boolean"?input.active:!found;
-      if(active)await env.DB.prepare("INSERT OR IGNORE INTO "+table+" (user_id,post_id) VALUES (?,?)").bind(socialUser.id,postId).run();
-      else await env.DB.prepare("DELETE FROM "+table+" WHERE user_id=? AND post_id=?").bind(socialUser.id,postId).run();
-      if(active&&target.user_id!==socialUser.id&&action!=="bookmark")await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,?)").bind(randomId(),target.user_id,socialUser.id,action,postId).run();
-      const count=await env.DB.prepare("SELECT COUNT(*) AS n FROM "+table+" WHERE post_id=?").bind(postId).first();
-      return json({ok:true,active,count:count?.n||0});
+      const write=active
+        ? env.DB.prepare("INSERT OR IGNORE INTO "+table+" (user_id,post_id) VALUES (?,?)").bind(socialUser.id,postId)
+        : env.DB.prepare("DELETE FROM "+table+" WHERE user_id=? AND post_id=?").bind(socialUser.id,postId);
+      const stateQuery=env.DB.prepare("SELECT EXISTS(SELECT 1 FROM "+table+" WHERE user_id=? AND post_id=?) AS active,(SELECT COUNT(*) FROM "+table+" WHERE post_id=?) AS count").bind(socialUser.id,postId,postId);
+      const results=await env.DB.batch([write,stateQuery]);
+      const finalState=results?.[1]?.results?.[0]||{};
+      const finalActive=!!finalState.active;
+      const count=Math.max(0,Number(finalState.count)||0);
+      if(finalActive&&target.user_id!==socialUser.id&&action!=="bookmark"){
+        await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,?)").bind(randomId(),target.user_id,socialUser.id,action,postId).run();
+      }
+      const state=action==="like"?{liked:finalActive,likesCount:count}:action==="repost"?{reposted:finalActive,repostsCount:count}:{bookmarked:finalActive};
+      return json({ok:true,...state,active:finalActive,count});
     }
     const input=await request.json().catch(()=>({})),body=String(input?.body||"").trim();
     if(!body||body.length>500)return json({error:"متن باید بین ۱ تا ۵۰۰ کاراکتر باشد."},400);
