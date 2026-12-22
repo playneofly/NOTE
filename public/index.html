@@ -604,6 +604,9 @@ function goBack(fallback="#/home"){
 }
 async function handleRouteChange(){
  let hash=location.hash||"#/home";
+ if(hash!=="#/notifications")document.querySelectorAll(".note-notifications-dialog").forEach(el=>el.remove());
+ if(!hash.startsWith("#/post/"))document.querySelectorAll(".note-thread-dialog").forEach(el=>el.remove());
+ if(hash!=="#/search")document.querySelectorAll(".note-search-dialog").forEach(el=>el.remove());
  if(isAuthenticated()&&(/^#\/(login)?$/.test(hash)||hash==="#/")){hash="#/home";navHistory[navHistoryIndex]=hash;history.replaceState({note:true,noteIndex:navHistoryIndex},"",hash)}
  if(!isAuthenticated()){
   if(location.hash!=="#/login"){navHistory[navHistoryIndex]="#/login";history.replaceState({note:true,noteIndex:navHistoryIndex},"","#/login");}
@@ -724,7 +727,7 @@ async function openProfile(username,options={}){
     $("profileBio").textContent=p.bio||"";
     $("profileMeta").replaceChildren();
     if(p.location){const loc=document.createElement("span");loc.textContent="📍 "+p.location;$("profileMeta").append(loc)}
-    if(p.website){const link=document.createElement("a");link.href=p.website;link.target="_blank";link.rel="noopener noreferrer";link.textContent=(p.location?" · ":"")+"🔗 "+p.website;link.className="profile-link";$("profileMeta").append(link)}
+    if(p.website){try{const safeWebsite=new URL(p.website);if(["http:","https:"].includes(safeWebsite.protocol)){const link=document.createElement("a");link.href=safeWebsite.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=(p.location?" · ":"")+"🔗 "+p.website;link.className="profile-link";$("profileMeta").append(link)}}catch(_){}}
     $("profilePostsCount").textContent=p.posts_count;$("profileFollowers").textContent=p.followers_count;$("profileFollowing").textContent=p.following_count;
     $("editProfileButton").classList.toggle("hidden",!p.is_me);
     $("profileFollow").classList.toggle("hidden",!!p.is_me||!dataViewer);
@@ -761,8 +764,8 @@ function updatePostCache(post){
   if(name)name.textContent=saved.display_name||saved.username||"کاربر";
   if(handle)handle.textContent=saved.username?"@"+saved.username:"";
   if(avatar){
-   if(saved.avatar_url){if(avatar.tagName!=="IMG"){const img=document.createElement("img");img.className="avatar";img.alt="عکس پروفایل "+(saved.display_name||saved.username||"");img.src=saved.avatar_url;avatar.replaceWith(img)}else{avatar.src=saved.avatar_url;avatar.alt="عکس پروفایل "+(saved.display_name||saved.username||"")}}
-   else if(avatar.tagName==="IMG"){const fallback=document.createElement("div");fallback.className="avatar";fallback.textContent=(saved.display_name||saved.username||"?").slice(0,1);avatar.replaceWith(fallback)}
+   if(saved.avatar_url){if(avatar.tagName!=="IMG"){const img=document.createElement("img");img.className="avatar";img.alt="عکس پروفایل "+(saved.display_name||saved.username||"");img.src=saved.avatar_url;img.style.cursor="pointer";img.onclick=()=>saved.username&&openProfile(saved.username);avatar.replaceWith(img)}else{avatar.src=saved.avatar_url;avatar.alt="عکس پروفایل "+(saved.display_name||saved.username||"")}}
+   else if(avatar.tagName==="IMG"){const fallback=document.createElement("div");fallback.className="avatar";fallback.textContent=(saved.display_name||saved.username||"?").slice(0,1);fallback.style.cursor="pointer";fallback.onclick=()=>saved.username&&openProfile(saved.username);avatar.replaceWith(fallback)}
    else avatar.textContent=(saved.display_name||saved.username||"?").slice(0,1);
   }
  });
@@ -865,6 +868,10 @@ bindPostActionDelegation($("feed"));bindPostActionDelegation($("profilePosts"));
    const counter=button.querySelector(".count");if(counter&&count!==null&&count!==undefined)counter.textContent=count?String(count):"";
   });
  }
+ function paintPostReplyCount(postId,count){
+  const post=postsMap.get(String(postId));if(post)post.replies_count=Math.max(0,Number(count)||0);
+  document.querySelectorAll('.post[data-post-id="'+CSS.escape(String(postId))+'"] .post-action.reply .count').forEach(el=>el.textContent=Number(count)?String(Number(count)):"");
+ }
  async function togglePostAction(post,type,path){
   post=upsertPost(post);
   const fields=postActionFields[type];if(!fields||!isAuthenticated())return;
@@ -925,7 +932,19 @@ function openReplyComposer(post,path){
  composer.append(mine,input);card.append(composer);
  const footer=document.createElement("footer");footer.className="reply-modal-foot";const counter=document.createElement("span");counter.textContent="۰ / ۵۰۰";const send=document.createElement("button");send.type="button";send.className="reply-send";send.textContent="پاسخ";send.disabled=true;
  input.addEventListener("input",()=>{const n=input.value.length;counter.textContent=new Intl.NumberFormat("fa-IR").format(n)+" / ۵۰۰";send.disabled=!input.value.trim()||n>500});
- send.onclick=async()=>{const body=input.value.trim();if(!body||send.disabled)return;send.disabled=true;send.textContent="در حال ارسال…";try{await api(path+"reply",{method:"POST",body:JSON.stringify({body})});overlay.remove();await showThread(post.id,{fromRoute:location.hash.startsWith("#/post/")});await loadPosts()}catch(err){send.disabled=false;send.textContent="پاسخ";alert(err.message)}};
+ send.onclick=async()=>{
+  const body=input.value.trim();if(!body||send.disabled)return;
+  send.disabled=true;send.textContent="در حال ارسال…";
+  const cached=upsertPost(post),previous=Math.max(0,Number(cached.replies_count)||0),next=previous+1;
+  paintPostReplyCount(post.id,next);
+  try{
+   const result=await api(path+"reply",{method:"POST",body:JSON.stringify({body})});
+   paintPostReplyCount(post.id,Number.isFinite(Number(result.repliesCount))?result.repliesCount:next);
+   overlay.remove();await showThread(post.id,{fromRoute:location.hash.startsWith("#/post/")});await loadPosts();
+  }catch(err){
+   paintPostReplyCount(post.id,previous);send.disabled=false;send.textContent="پاسخ";alert(err.message);
+  }
+ };
  footer.append(counter,send);card.append(footer);overlay.append(card);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay);setTimeout(()=>input.focus(),40);
 }
 function renderPostCard(post){
