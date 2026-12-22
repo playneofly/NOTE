@@ -5,14 +5,6 @@ on:
   push:
     branches: [main]
     paths:
-      - "capacitor.config.json"
-      - "package.json"
-      - "package-lock.json"
-      - "scripts/**"
-      - "src/**"
-      - "public/icon.svg"
-      - "public/index.html"
-      - "public/manifest.webmanifest"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -24,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch'
     name: Build installable Android APK
     runs-on: ubuntu-latest
     steps:
