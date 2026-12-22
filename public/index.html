@@ -483,11 +483,8 @@ $("settingsEditProfile").onclick=()=>{if(dataViewer){profileReturnToHome=true;$(
 let mode = "login";
 function message(id,text){$(id).textContent=text||""}
 async function api(path,options={}) {
-  const token=localStorage.getItem("note_session_token")||"";
-  const headers={"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{}),...(options.headers||{})};
-  const response=await fetch("/api"+path,{...options,credentials:"include",headers});
+  const response=await fetch("/api"+path,{...options,credentials:"include",headers:{"content-type":"application/json",...(options.headers||{})}});
   const data=await response.json().catch(()=>({error:"پاسخ سرور نامعتبر است."}));
-  if(response.status===401 && path!=="/login" && path!=="/register") localStorage.removeItem("note_session_token");
   if(!response.ok) throw new Error([data.error||"درخواست انجام نشد.",data.stage?("مرحله: "+data.stage):"",data.detail?("جزئیات: "+data.detail):""].filter(Boolean).join(" — "));
   return data;
 }
@@ -527,27 +524,28 @@ $("authForm").addEventListener("submit",async e=>{
       method:"POST",body:JSON.stringify(payload)
     });
     if(!result||!result.user)throw new Error("ورود انجام شد، اما اطلاعات کاربر از سرور دریافت نشد.");
-    if(result.token){
-      localStorage.setItem("note_session_token",result.token);
-    }else{
-      throw new Error("سرور توکن نشست را برنگرداند؛ ورود کامل نشد.");
-    }
-    const session=await api("/me");
-    if(!session||!session.user)throw new Error("نشست کاربری از طریق کوکی یا توکن تأیید نشد.");
 
+    // Keep the original cookie-based session flow: trust the successful auth response.
     $("password").value="";
-    dataViewer=session.user;
-    await refresh({strict:true});
-    if(!dataViewer)throw new Error("نشست کاربری تأیید نشد؛ دوباره تلاش کن.");
-
+    dataViewer=result.user;
+    $("auth").classList.add("hidden");
+    document.body.classList.remove("auth-mode");
     $("settingsOverlay").classList.add("hidden");
     $("profileView").classList.add("hidden");
     $("profileEditor").classList.add("hidden");
-    $("auth").classList.add("hidden");
-    document.body.classList.remove("auth-mode");
+    $("composer").classList.remove("hidden");
+    $("settingsButton").classList.remove("hidden");
+    $("currentUser").textContent=dataViewer.display_name||dataViewer.username||"";
+    $("composerName").textContent=dataViewer.display_name||dataViewer.username||"";
+    $("composerHandle").textContent="@"+dataViewer.username;
+    $("settingsDisplayName").textContent=dataViewer.display_name||"—";
+    $("settingsUsername").textContent="@"+dataViewer.username;
+    $("settingsAccountName").textContent=dataViewer.display_name||"—";
+    $("settingsAccountUsername").textContent="@"+dataViewer.username;
+    $("feed").parentElement.classList.remove("hidden");
     routeTo("#/home",true);
     showMain();
-    window.scrollTo({top:0,behavior:"instant"});
+    window.scrollTo({top:0,behavior:"auto"});
     await loadPosts();
   }catch(err){
     setAuthError(err&&err.message?err.message:"خطای نامشخص هنگام ورود به حساب.");
@@ -562,7 +560,7 @@ $("closeSettings").onclick=()=>{if(location.hash.startsWith("#/settings"))goHome
 $("settingsOverlay").onclick=e=>{if(e.target===$("settingsOverlay")){if(location.hash.startsWith("#/settings"))goHome();else $("settingsOverlay").classList.add("hidden")}};
 $("logout").onclick=async()=>{
   $("logout").disabled=true;
-  try{await api("/logout",{method:"POST",body:"{}"});localStorage.removeItem("note_session_token");$("settingsOverlay").classList.add("hidden");await refresh()}
+  try{await api("/logout",{method:"POST",body:"{}"});$("settingsOverlay").classList.add("hidden");await refresh()}
   catch(err){alert(err.message)}
   finally{$("logout").disabled=false}
 };
