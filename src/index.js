@@ -100,7 +100,7 @@ async function handleApi(request, env) {
   if (path === "/api/health" && method === "GET") return json({ ok: true, service: "NOTE API" });
   if (path === "/api/diagnostics" && method === "GET") {
     const checks = {};
-    for (const table of ["users", "sessions", "posts"]) {
+    for (const table of ["users", "sessions", "posts", "post_interactions"]) {
       try {
         const found = await env.DB.prepare("SELECT name FROM sqlite_master WHERE name = ?").bind(table).first();
         checks[table] = found ? "ok" : "missing";
@@ -315,6 +315,21 @@ async function handleApi(request, env) {
     const sql=isFollowers?"SELECT u.username,u.display_name,u.avatar_url FROM follows f JOIN users u ON u.id=f.follower_id WHERE f.following_id=? ORDER BY f.created_at DESC LIMIT 100":"SELECT u.username,u.display_name,u.avatar_url FROM follows f JOIN users u ON u.id=f.following_id WHERE f.follower_id=? ORDER BY f.created_at DESC LIMIT 100";
     const rows=await env.DB.prepare(sql).bind(target.id).all();return json({users:rows.results||[]});
   }
+  if (method === "GET") {
+    const parts = path.split("/");
+    if (parts.length === 6 && parts[1] === "api" && parts[2] === "users" && parts[4] === "interactions" && ["likes","reposts","bookmarks"].includes(parts[5])) {
+      const viewer = await currentUser(request, env);
+      if (!viewer) return json({ error: "ابتدا وارد حساب شوید." }, 401);
+      const username = decodeURIComponent(parts[3]).trim().toLowerCase();
+      const target = await env.DB.prepare("SELECT id FROM users WHERE username=?").bind(username).first();
+      if (!target) return json({ error: "کاربر پیدا نشد." }, 404);
+      if (target.id !== viewer.id) return json({ error: "این فهرست فقط در پروفایل خودت قابل مشاهده است." }, 403);
+      const kind = parts[5] === "likes" ? "like" : parts[5] === "reposts" ? "repost" : "bookmark";
+      const rows = await env.DB.prepare("SELECT p.id,p.body,p.created_at,p.user_id AS author_id,u.username,u.display_name,u.avatar_url,(SELECT COUNT(*) FROM post_interactions l WHERE l.post_id=p.id AND l.kind='like' AND l.active=1) AS likes_count,(SELECT COUNT(*) FROM post_interactions r WHERE r.post_id=p.id AND r.kind='repost' AND r.active=1) AS reposts_count,(SELECT COUNT(*) FROM post_replies rp WHERE rp.post_id=p.id) AS replies_count,EXISTS(SELECT 1 FROM post_interactions l WHERE l.post_id=p.id AND l.kind='like' AND l.active=1 AND l.user_id=?) AS is_liked,EXISTS(SELECT 1 FROM post_interactions r WHERE r.post_id=p.id AND r.kind='repost' AND r.active=1 AND r.user_id=?) AS is_reposted,EXISTS(SELECT 1 FROM post_interactions b WHERE b.post_id=p.id AND b.kind='bookmark' AND b.active=1 AND b.user_id=?) AS is_bookmarked,i.updated_at AS interaction_at FROM post_interactions i JOIN posts p ON p.id=i.post_id JOIN users u ON u.id=p.user_id WHERE i.user_id=? AND i.kind=? AND i.active=1 ORDER BY i.updated_at DESC LIMIT 100").bind(viewer.id,viewer.id,viewer.id,viewer.id,kind).all();
+      return json({ posts: rows.results || [] });
+    }
+  }
+
   if (path.startsWith("/api/users/") && method === "GET") {
     const username = decodeURIComponent(path.slice("/api/users/".length)).trim().toLowerCase();
     if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "نام کاربری نامعتبر است." }, 400);
@@ -368,19 +383,15 @@ async function handleApi(request, env) {
     if(!input||typeof input!=="object"||Array.isArray(input))return json({error:"ساختار درخواست نامعتبر است."},400);
     if(input.postId!==postId||input.action!==action)return json({error:"شناسه نوشته یا نوع عملیات با مسیر API مطابقت ندارد."},400);
     if(["like","repost","bookmark"].includes(action)){
-      if(input.operation!=="toggle")return json({error:"نوع عملیات نامعتبر است؛ operation باید toggle باشد."},400);
-      // Atomic toggle: one UPSERT flips the persisted state. The composite
-      // primary key guarantees one row per user/post/type. D1 batch serializes
-      // the write and authoritative state/count read in one transaction.
+      if(input.operation!=="set"||typeof input.active!=="boolean")return json({error:"درخواست باید وضعیت نهایی active را مشخص کند."},400);
+      // Idempotent write: retries and repeated requests cannot flip the state twice.
       const kind=action;
-      const toggle=env.DB.prepare(
-        "INSERT INTO post_interactions (user_id,post_id,kind,active,created_at,updated_at) VALUES (?,?,?,1,datetime('now'),datetime('now')) ON CONFLICT(user_id,post_id,kind) DO UPDATE SET active=1-post_interactions.active,updated_at=datetime('now')"
-      ).bind(socialUser.id,postId,kind);
-      const stateQuery=env.DB.prepare(
+      await env.DB.prepare(
+        "INSERT INTO post_interactions (user_id,post_id,kind,active,created_at,updated_at) VALUES (?,?,?, ?,datetime('now'),datetime('now')) ON CONFLICT(user_id,post_id,kind) DO UPDATE SET active=excluded.active,updated_at=datetime('now')"
+      ).bind(socialUser.id,postId,kind,input.active?1:0).run();
+      const finalState=await env.DB.prepare(
         "SELECT EXISTS(SELECT 1 FROM post_interactions WHERE user_id=? AND post_id=? AND kind='like' AND active=1) AS liked,(SELECT COUNT(*) FROM post_interactions WHERE post_id=? AND kind='like' AND active=1) AS likesCount,EXISTS(SELECT 1 FROM post_interactions WHERE user_id=? AND post_id=? AND kind='repost' AND active=1) AS reposted,(SELECT COUNT(*) FROM post_interactions WHERE post_id=? AND kind='repost' AND active=1) AS repostsCount,EXISTS(SELECT 1 FROM post_interactions WHERE user_id=? AND post_id=? AND kind='bookmark' AND active=1) AS bookmarked"
-      ).bind(socialUser.id,postId,postId,socialUser.id,postId,postId,socialUser.id,postId);
-      const results=await env.DB.batch([toggle,stateQuery]);
-      const finalState=results?.[1]?.results?.[0];
+      ).bind(socialUser.id,postId,postId,socialUser.id,postId,postId,socialUser.id,postId).first();
       if(!finalState)throw new Error("D1 did not return the final interaction state");
       const state={liked:Number(finalState.liked)===1,likesCount:Math.max(0,Number(finalState.likesCount)||0),reposted:Number(finalState.reposted)===1,repostsCount:Math.max(0,Number(finalState.repostsCount)||0),bookmarked:Number(finalState.bookmarked)===1};
       const finalActive=action==="like"?state.liked:action==="repost"?state.reposted:state.bookmarked;
