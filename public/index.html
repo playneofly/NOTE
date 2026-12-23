@@ -889,9 +889,12 @@ bindPostActionDelegation(document);
   inFlightRequests.add(key);post[fields.flag]=nextActive;if(fields.count)post[fields.count]=nextCount;
   paintPostAction(post.id,type,nextActive,nextCount,true);
   try{
-   const result=await api(path+type,{method:"POST",body:JSON.stringify({active:nextActive})});
-   const finalActive=typeof result[fields.responseFlag]==="boolean"?result[fields.responseFlag]:!!result.active;
-   const finalCount=fields.count?Math.max(0,Number(result[fields.responseCount]??result.count)||0):null;
+   const result=await api(path+type,{method:"POST",body:JSON.stringify({postId:String(post.id),action:type,active:nextActive})});
+   if(!result||result.ok!==true||result.postId!==String(post.id)||result.action!==type||typeof result[fields.responseFlag]!=="boolean")throw new Error("پاسخ سرور برای این عملیات معتبر نیست.");
+   const finalActive=result[fields.responseFlag];
+   const rawCount=fields.count?Number(result[fields.responseCount]??result.count):null;
+   if(fields.count&&(!Number.isFinite(rawCount)||rawCount<0))throw new Error("شمارنده دریافتی از سرور معتبر نیست.");
+   const finalCount=fields.count?Math.floor(rawCount):null;
    if(typeof result.liked==="boolean")post.is_liked=result.liked;
    if(Number.isFinite(Number(result.likesCount)))post.likes_count=Math.max(0,Number(result.likesCount));
    if(typeof result.reposted==="boolean")post.is_reposted=result.reposted;
