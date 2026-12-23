@@ -961,6 +961,7 @@ bindPostActionDelegation(document);
    console.error("NOTE action failed:",err);
   }finally{
    inFlightRequests.delete(key);
+   for(const saved of activeProfilePosts){if(String(saved.id)===String(post.id))Object.assign(saved,post)}
    const current=!!post[fields.flag];
    paintPostAction(post.id,type,current,fields.count?post[fields.count]:null,false);
   }
