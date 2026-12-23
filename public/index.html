@@ -922,7 +922,7 @@ bindPostActionDelegation(document);
  const body=document.createElement("p");body.textContent=post.body||"";original.append(row,body);card.append(original);
  const foot=document.createElement("footer");foot.className="quote-compose-foot";const count=document.createElement("span");count.textContent="۰ / ۵۰۰";const send=document.createElement("button");send.type="button";send.className="quote-send";send.textContent="نقل‌قول";send.disabled=true;
  input.addEventListener("input",()=>{count.textContent=new Intl.NumberFormat("fa-IR").format(input.value.length)+" / ۵۰۰";send.disabled=!input.value.trim()||input.value.length>500});
- send.onclick=async()=>{const body=input.value.trim();if(!body||send.disabled)return;send.disabled=true;send.textContent="در حال انتشار…";try{await api(path+"quote",{method:"POST",body:JSON.stringify({body})});overlay.remove();await loadPosts()}catch(err){send.disabled=false;send.textContent="نقل‌قول";if(typeof showToast==="function")showToast(err.message);else alert(err.message)}};
+ send.onclick=async()=>{const body=input.value.trim();if(!body||send.disabled)return;send.disabled=true;send.textContent="در حال انتشار…";try{await api(path+"quote",{method:"POST",body:JSON.stringify({postId:String(post.id),action:"quote",body})});overlay.remove();await loadPosts()}catch(err){send.disabled=false;send.textContent="نقل‌قول";if(typeof showToast==="function")showToast(err.message);else alert(err.message)}};
  foot.append(count,send);card.append(foot);overlay.append(card);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay);setTimeout(()=>input.focus(),40);
 }
 
@@ -949,7 +949,7 @@ function openReplyComposer(post,path){
   const cached=upsertPost(post),previous=Math.max(0,Number(cached.replies_count)||0),next=previous+1;
   paintPostReplyCount(post.id,next);
   try{
-   const result=await api(path+"reply",{method:"POST",body:JSON.stringify({body})});
+   const result=await api(path+"reply",{method:"POST",body:JSON.stringify({postId:String(post.id),action:"reply",body})});
    paintPostReplyCount(post.id,Number.isFinite(Number(result.repliesCount))?result.repliesCount:next);
    overlay.remove();await showThread(post.id,{fromRoute:location.hash.startsWith("#/post/")});await loadPosts();
   }catch(err){
