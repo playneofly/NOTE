@@ -95,7 +95,7 @@ async function handleApi(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
-  if (path === "/api/posts" || path.startsWith("/api/posts/") || path.startsWith("/api/users/")) await ensureSocialTablesOnce(env);
+  if (path === "/api/posts" || path.startsWith("/api/posts/") || path.startsWith("/api/users/") || path === "/api/bookmarks" || path === "/api/search") await ensureSocialTablesOnce(env);
 
   if (path === "/api/health" && method === "GET") return json({ ok: true, service: "NOTE API" });
   if (path === "/api/diagnostics" && method === "GET") {
