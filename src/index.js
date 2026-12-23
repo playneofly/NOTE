@@ -347,38 +347,46 @@ async function handleApi(request, env) {
   const socialUser=await currentUser(request,env);
   const postParts=path.split("/");
   if(postParts.length===5&&postParts[1]==="api"&&postParts[2]==="posts"&&["like","repost","bookmark","reply","quote"].includes(postParts[4])){
+    if(method!=="POST")return json({error:"متد درخواست برای این عملیات مجاز نیست.",allowed:"POST"},405,{allow:"POST"});
     if(!socialUser)return json({error:"برای انجام این کار ابتدا وارد حساب شوید."},401);
-    const postId=decodeURIComponent(postParts[3]),action=postParts[4];
+    let postId,action;
+    try{postId=decodeURIComponent(postParts[3]);action=postParts[4]}catch{return json({error:"شناسه نوشته نامعتبر است."},400)}
+    if(!postId||postId.length>128)return json({error:"شناسه نوشته نامعتبر است."},400);
     const target=await env.DB.prepare("SELECT id,user_id FROM posts WHERE id=?").bind(postId).first();
     if(!target)return json({error:"نوشته پیدا نشد."},404);
+    let input;
+    try{input=await request.json()}catch{return json({error:"بدنه درخواست باید JSON معتبر باشد."},400)}
+    if(!input||typeof input!=="object"||Array.isArray(input))return json({error:"ساختار درخواست نامعتبر است."},400);
+    if(input.postId!==postId||input.action!==action)return json({error:"شناسه نوشته یا نوع عملیات با مسیر API مطابقت ندارد."},400);
     if(["like","repost","bookmark"].includes(action)){
+      if(typeof input.active!=="boolean")return json({error:"وضعیت فعال/غیرفعال عملیات باید مشخص باشد."},400);
       const table=action==="like"?"post_likes":action==="repost"?"post_reposts":"post_bookmarks";
-      const input=await request.json().catch(()=>({}));
-      const found=await env.DB.prepare("SELECT 1 AS yes FROM "+table+" WHERE user_id=? AND post_id=?").bind(socialUser.id,postId).first();
-      // Desired-state writes are idempotent. D1 batches the write and authoritative
-      // state/count read together so the client never relies on a stale counter.
-      const active=typeof input?.active==="boolean"?input.active:!found;
-      const write=active
-        ? env.DB.prepare("INSERT OR IGNORE INTO "+table+" (user_id,post_id) VALUES (?,?)").bind(socialUser.id,postId)
-        : env.DB.prepare("DELETE FROM "+table+" WHERE user_id=? AND post_id=?").bind(socialUser.id,postId);
+      // The session is the only trusted user identity. Never accept userId from the client.
+      // INSERT OR IGNORE + the composite primary key makes activation idempotent;
+      // DELETE makes deactivation idempotent. D1 batch applies the write and reads
+      // the authoritative state/count in one atomic batch.
+      const write=input.active
+        ?env.DB.prepare("INSERT OR IGNORE INTO "+table+" (user_id,post_id) VALUES (?,?)").bind(socialUser.id,postId)
+        :env.DB.prepare("DELETE FROM "+table+" WHERE user_id=? AND post_id=?").bind(socialUser.id,postId);
       const stateQuery=env.DB.prepare("SELECT EXISTS(SELECT 1 FROM post_likes WHERE user_id=? AND post_id=?) AS liked,(SELECT COUNT(*) FROM post_likes WHERE post_id=?) AS likesCount,EXISTS(SELECT 1 FROM post_reposts WHERE user_id=? AND post_id=?) AS reposted,(SELECT COUNT(*) FROM post_reposts WHERE post_id=?) AS repostsCount,EXISTS(SELECT 1 FROM post_bookmarks WHERE user_id=? AND post_id=?) AS bookmarked").bind(socialUser.id,postId,postId,socialUser.id,postId,postId,socialUser.id,postId);
       const results=await env.DB.batch([write,stateQuery]);
-      const finalState=results?.[1]?.results?.[0]||{};
-      const state={liked:!!finalState.liked,likesCount:Math.max(0,Number(finalState.likesCount)||0),reposted:!!finalState.reposted,repostsCount:Math.max(0,Number(finalState.repostsCount)||0),bookmarked:!!finalState.bookmarked};
+      const finalState=results?.[1]?.results?.[0];
+      if(!finalState)throw new Error("D1 did not return the final interaction state");
+      const state={liked:Number(finalState.liked)===1,likesCount:Math.max(0,Number(finalState.likesCount)||0),reposted:Number(finalState.reposted)===1,repostsCount:Math.max(0,Number(finalState.repostsCount)||0),bookmarked:Number(finalState.bookmarked)===1};
       const finalActive=action==="like"?state.liked:action==="repost"?state.reposted:state.bookmarked;
       const count=action==="like"?state.likesCount:action==="repost"?state.repostsCount:null;
       if(finalActive&&target.user_id!==socialUser.id&&action!=="bookmark"){
         await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,?)").bind(randomId(),target.user_id,socialUser.id,action,postId).run();
       }
-      return json({ok:true,...state,active:finalActive,count});
+      return json({ok:true,postId,action,...state,active:finalActive,count});
     }
-    const input=await request.json().catch(()=>({})),body=String(input?.body||"").trim();
+    const body=String(input?.body||"").trim();
     if(!body||body.length>500)return json({error:"متن باید بین ۱ تا ۵۰۰ کاراکتر باشد."},400);
     const id=randomId(),table=action==="reply"?"post_replies":"post_quotes";
     await env.DB.prepare("INSERT INTO "+table+" (id,user_id,post_id,body) VALUES (?,?,?,?)").bind(id,socialUser.id,postId,body).run();
     if(target.user_id!==socialUser.id)await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,?)").bind(randomId(),target.user_id,socialUser.id,action,postId).run();
     const repliesCount=action==="reply"?(await env.DB.prepare("SELECT COUNT(*) AS n FROM post_replies WHERE post_id=?").bind(postId).first())?.n:undefined;
-    return json({ok:true,id,...(action==="reply"?{repliesCount:Math.max(0,Number(repliesCount)||0)}:{})},201);
+    return json({ok:true,id,postId,action,...(action==="reply"?{repliesCount:Math.max(0,Number(repliesCount)||0)}:{})},201);
   }
   if(path==="/api/bookmarks"&&method==="GET"){
     if(!socialUser)return json({error:"ابتدا وارد حساب شوید."},401);
