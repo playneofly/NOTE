@@ -928,7 +928,8 @@ bindPostActionDelegation(document);
   const previousActive=!!post[fields.flag],previousCount=fields.count?Math.max(0,Number(post[fields.count])||0):0;
   const nextActive=!previousActive;
   inFlightRequests.add(key);
-  paintPostAction(post.id,type,previousActive,fields.count?previousCount:null,true);
+  const optimisticCount=fields.count?Math.max(0,previousCount+(nextActive?1:-1)):null;
+  paintPostAction(post.id,type,nextActive,optimisticCount,true);
   try{
    const result=await api(path+type,{method:"POST",body:JSON.stringify({postId:String(post.id),action:type,operation:"set",active:nextActive})});
    if(!result||result.ok!==true||result.postId!==String(post.id)||result.action!==type||typeof result[fields.responseFlag]!=="boolean")throw new Error("سرور وضعیت نهایی تعامل را تأیید نکرد.");
@@ -966,6 +967,45 @@ bindPostActionDelegation(document);
    paintPostAction(post.id,type,current,fields.count?post[fields.count]:null,false);
   }
  }
+let interactionSyncBusy=false;
+async function syncVisibleInteractions(){
+ if(!isAuthenticated()||document.visibilityState==="hidden"||interactionSyncBusy)return;
+ interactionSyncBusy=true;
+ try{
+  const ids=[...new Set([...document.querySelectorAll(".post[data-post-id]")].map(el=>String(el.dataset.postId||"")).filter(Boolean))].slice(0,100);
+  if(ids.length){
+   const data=await api("/interactions?ids="+encodeURIComponent(ids.join(",")));
+   for(const fresh of data.posts||[]){
+    const post=upsertPost(fresh),id=String(fresh.id);
+    if(inFlightRequests.has(id+":like")||inFlightRequests.has(id+":repost")||inFlightRequests.has(id+":bookmark"))continue;
+    post.likes_count=Math.max(0,Number(fresh.likes_count)||0);
+    post.reposts_count=Math.max(0,Number(fresh.reposts_count)||0);
+    post.is_liked=!!fresh.is_liked;post.is_reposted=!!fresh.is_reposted;post.is_bookmarked=!!fresh.is_bookmarked;
+    for(const type of ["like","repost","bookmark"]){const cfg=postActionFields[type];paintPostAction(id,type,!!post[cfg.flag],cfg.count?post[cfg.count]:null,false)}
+   }
+  }
+  if(activeProfile?.is_me&&["likes","reposts","bookmarks"].includes(activeProfileTab)&&location.hash.startsWith("#/profile/")){
+   const username=activeProfile.username,tab=activeProfileTab;
+   const data=await api("/users/"+encodeURIComponent(username)+"/interactions/"+tab);
+   if(activeProfile?.username===username&&activeProfileTab===tab){
+    const fresh=data.posts||[],oldIds=[...document.querySelectorAll("#profilePosts .post")].map(el=>String(el.dataset.postId));
+    const newIds=fresh.map(p=>String(p.id));
+    if(oldIds.join("|")!==newIds.join("|")){
+     activeProfilePosts=fresh.map(upsertPost);const list=$("profilePosts");list.replaceChildren();
+     if(!fresh.length){list.innerHTML=tab==="likes"?'<div class="profile-empty">هنوز نوشته‌ای را لایک نکرده‌ای.</div>':tab==="reposts"?'<div class="profile-empty">هنوز نوشته‌ای را ریپوست نکرده‌ای.</div>':'<div class="profile-empty">هنوز نوشته‌ای ذخیره نکرده‌ای.</div>'}
+     else for(const post of activeProfilePosts)list.append(renderPostCard(post));
+    }else{
+     fresh.forEach(item=>{const post=upsertPost(item);updatePostCache(post);for(const type of ["like","repost","bookmark"]){const cfg=postActionFields[type];paintPostAction(post.id,type,!!post[cfg.flag],cfg.count?post[cfg.count]:null,false)}});
+    }
+   }
+  }
+ }catch(error){console.warn("NOTE live interaction sync:",error)}
+ finally{interactionSyncBusy=false}
+}
+setInterval(syncVisibleInteractions,2500);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncVisibleInteractions()});
+window.addEventListener("focus",syncVisibleInteractions);
+window.addEventListener("online",syncVisibleInteractions);
  function openQuoteComposer(post,path){
  const overlay=document.createElement("div");overlay.className="social-dialog quote-dialog";
  const card=document.createElement("section");card.className="social-dialog-card quote-compose-card";card.dir="rtl";
