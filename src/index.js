@@ -386,7 +386,11 @@ async function handleApi(request, env) {
       const finalActive=action==="like"?state.liked:action==="repost"?state.reposted:state.bookmarked;
       const count=action==="like"?state.likesCount:action==="repost"?state.repostsCount:null;
       if(finalActive&&target.user_id!==socialUser.id&&action!=="bookmark"){
-        await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,?)").bind(randomId(),target.user_id,socialUser.id,action,postId).run();
+        // Notification delivery must never turn a committed interaction into
+        // an apparent API failure; the interaction state is already durable.
+        try{
+          await env.DB.prepare("INSERT OR IGNORE INTO notifications (id,user_id,actor_id,type,post_id) VALUES (?,?,?,?,?)").bind(randomId(),target.user_id,socialUser.id,action,postId).run();
+        }catch(notificationError){console.error("NOTE interaction notification failed:",notificationError);}
       }
       return json({ok:true,postId,action,...state,active:finalActive,count});
     }
