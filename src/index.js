@@ -95,9 +95,22 @@ async function handleApi(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method;
-  if (path === "/api/posts" || path.startsWith("/api/posts/") || path.startsWith("/api/users/") || path === "/api/bookmarks" || path === "/api/search" || path === "/api/diagnostics") await ensureSocialTablesOnce(env);
+  if (path === "/api/posts" || path.startsWith("/api/posts/") || path.startsWith("/api/users/") || path === "/api/bookmarks" || path === "/api/search" || path === "/api/diagnostics" || path === "/api/interactions") await ensureSocialTablesOnce(env);
 
   if (path === "/api/health" && method === "GET") return json({ ok: true, service: "NOTE API" });
+  if (path === "/api/interactions" && method === "GET") {
+    const viewer = await currentUser(request, env);
+    if (!viewer) return json({ error: "ابتدا وارد حساب شوید." }, 401);
+    const ids = [...new Set((url.searchParams.get("ids") || "").split(",").map(v => v.trim()).filter(Boolean))].slice(0,100);
+    if (!ids.length) return json({ posts: [] });
+    if (ids.some(id => id.length > 128)) return json({ error: "شناسه نوشته نامعتبر است." }, 400);
+    const placeholders = ids.map(() => "?").join(",");
+    const rows = await env.DB.prepare(
+      "SELECT p.id,(SELECT COUNT(*) FROM post_interactions l WHERE l.post_id=p.id AND l.kind='like' AND l.active=1) AS likes_count,(SELECT COUNT(*) FROM post_interactions r WHERE r.post_id=p.id AND r.kind='repost' AND r.active=1) AS reposts_count,EXISTS(SELECT 1 FROM post_interactions l WHERE l.post_id=p.id AND l.kind='like' AND l.active=1 AND l.user_id=?) AS is_liked,EXISTS(SELECT 1 FROM post_interactions r WHERE r.post_id=p.id AND r.kind='repost' AND r.active=1 AND r.user_id=?) AS is_reposted,EXISTS(SELECT 1 FROM post_interactions b WHERE b.post_id=p.id AND b.kind='bookmark' AND b.active=1 AND b.user_id=?) AS is_bookmarked FROM posts p WHERE p.id IN ("+placeholders+")"
+    ).bind(viewer.id, viewer.id, viewer.id, ...ids).all();
+    return json({ posts: rows.results || [], serverTime: Date.now() });
+  }
+
   if (path === "/api/diagnostics" && method === "GET") {
     const checks = {};
     for (const table of ["users", "sessions", "posts", "post_interactions"]) {
