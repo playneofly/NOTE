@@ -965,6 +965,8 @@ bindPostActionDelegation(document);
    for(const saved of activeProfilePosts){if(String(saved.id)===String(post.id))Object.assign(saved,post)}
    const current=!!post[fields.flag];
    paintPostAction(post.id,type,current,fields.count?post[fields.count]:null,false);
+   // Re-read committed server state immediately after every interaction.
+   queueMicrotask(()=>syncVisibleInteractions());
   }
  }
 let interactionSyncBusy=false;
@@ -1002,7 +1004,7 @@ async function syncVisibleInteractions(){
  }catch(error){console.warn("NOTE live interaction sync:",error)}
  finally{interactionSyncBusy=false}
 }
-setInterval(syncVisibleInteractions,2500);
+setInterval(syncVisibleInteractions,1500);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncVisibleInteractions()});
 window.addEventListener("focus",syncVisibleInteractions);
 window.addEventListener("online",syncVisibleInteractions);
