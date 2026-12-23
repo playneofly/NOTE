@@ -294,6 +294,7 @@ body.auth-mode #auth{display:block!important;width:min(100%,400px);max-width:400
 
  .post-action.active,.post-action.active .count{color:var(--blue)!important}.post-action.active svg{stroke:currentColor;fill:none}.post-action .count{transition:color .16s ease}.post-action{transition:color .16s ease,background .16s ease,transform .16s ease}.note-notifications-dialog,.note-thread-dialog,.note-search-dialog{animation:noteDialogIn .18s ease-out}@keyframes noteDialogIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}
 .note-toast{position:fixed;z-index:300;inset-inline-start:50%;bottom:calc(82px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);opacity:0;pointer-events:none;max-width:min(92vw,460px);padding:12px 18px;border:1px solid #ffffff24;border-radius:14px;background:#171a1f;color:var(--text);box-shadow:0 12px 36px #0009;font-size:13px;font-weight:700;transition:opacity .2s ease,transform .2s ease}.note-toast.visible{opacity:1;transform:translate(-50%,0)}.note-toast[data-type="error"]{border-color:#f9188066;color:#ff7bb1}.settings-item,.social-list-item{gap:12px}.social-list-item{display:flex;align-items:center;line-height:1.8;padding:12px 0;border-bottom:1px solid var(--border)}
+.profile-tabs{display:flex;gap:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}.profile-tabs::-webkit-scrollbar{display:none}.profile-tabs button{flex:1 0 auto;min-width:74px;white-space:nowrap;font-size:13px}.profile-tabs button.hidden{display:none!important}
 </style>
 </head>
 <body class="auth-mode">
@@ -389,7 +390,7 @@ body.auth-mode #auth{display:block!important;width:min(100%,400px);max-width:400
       <div id="profileName" class="profile-name"></div><div id="profileHandle" class="profile-handle"></div>
       <p id="profileBio" class="muted"></p><div id="profileMeta" class="profile-link"></div>
       <div class="profile-stats"><span><b id="profilePostsCount">0</b> نوشته</span><span><b id="profileFollowers">0</b> دنبال‌کننده</span><span><b id="profileFollowing">0</b> دنبال‌شونده</span></div>
-      <div class="profile-tabs"><button class="active" type="button">نوشته‌ها</button></div>
+      <div class="profile-tabs" role="tablist" aria-label="نوشته‌های پروفایل"><button class="active" type="button" role="tab" aria-selected="true" data-profile-tab="posts">نوشته‌ها</button><button class="hidden" type="button" role="tab" aria-selected="false" data-profile-tab="likes">لایک‌ها</button><button class="hidden" type="button" role="tab" aria-selected="false" data-profile-tab="reposts">ریپوست‌ها</button><button class="hidden" type="button" role="tab" aria-selected="false" data-profile-tab="bookmarks">سیوها</button></div>
       <div id="profilePosts"></div>
     </section>
     <section id="profileEditor" class="panel hidden">
@@ -577,6 +578,9 @@ $("postForm").onsubmit=async e=>{
   catch(err){message("postError",err.message)}
 };
 let activeProfile=null;
+let activeProfilePosts=[];
+let activeProfilePostsHidden=false;
+let activeProfileTab="posts";
 const composerHomeParent=$("composer").parentNode;
 const composerHomeNext=$("composer").nextSibling;
 function openComposeModal(){if(!dataViewer)return;$("composer").classList.remove("hidden");$("composeModalContent").append($("composer"));$("composer").classList.add("in-compose-modal");$("composeOverlay").classList.remove("hidden");setTimeout(()=>$("postBody").focus(),60)}
@@ -636,11 +640,11 @@ async function handleRouteChange(){
   $("settingsOverlay").querySelector(".settings-layout").classList.toggle("mobile-detail",matchMedia("(max-width:760px)").matches&&page!=="overview");
   await loadServerSettings();if(page==="privacy")await loadBlockedUsers();return;
  }
- let username=null,edit=false;
- if(hash.startsWith("#/profile/")){const parts=hash.slice("#/profile/".length).split("/");edit=parts[1]==="edit";username=decodeURIComponent(parts[0]||"")}
+ let username=null,edit=false,profileTab="posts";
+ if(hash.startsWith("#/profile/")){const parts=hash.slice("#/profile/".length).split("/");edit=parts[1]==="edit";profileTab=["posts","likes","reposts","bookmarks"].includes(parts[1])?parts[1]:"posts";username=decodeURIComponent(parts[0]||"")}
  else if(hash.startsWith("#/@")){edit=hash.endsWith("/edit");username=decodeURIComponent(hash.slice(3,edit?-5:undefined))}
  if(username){
-  await openProfile(username,{syncRoute:false});
+  await openProfile(username,{syncRoute:false,tab:profileTab});
   if(edit){$("profileView").classList.add("hidden");$("profileEditor").classList.remove("hidden")}
   return;
  }
@@ -720,10 +724,39 @@ function saveProfileCrop(){if(!activeProfile)return;const c={avatar:Number($("av
 $("avatarCropY").oninput=()=>{$("avatarPreview").style.objectPosition="50% "+$("avatarCropY").value+"%"};
 $("coverCropY").oninput=()=>{$("coverPreview").style.objectPosition="center "+$("coverCropY").value+"%"};
 function showMain(){ $("profileView").classList.add("hidden");$("profileEditor").classList.add("hidden");$("composer").classList.add("hidden");$("feed").parentElement.classList.remove("hidden"); }
+async function renderProfileTab(tab){
+  const allowed=["posts","likes","reposts","bookmarks"];
+  if(!allowed.includes(tab))tab="posts";
+  if(!activeProfile)return;
+  activeProfileTab=tab;
+  document.querySelectorAll("[data-profile-tab]").forEach(button=>{
+    const active=button.dataset.profileTab===tab;
+    button.classList.toggle("active",active);
+    button.setAttribute("aria-selected",String(active));
+  });
+  const list=$("profilePosts");list.replaceChildren();
+  if(tab!=="posts"&&!activeProfile.is_me){
+    list.innerHTML='<div class="profile-empty">این بخش فقط در پروفایل خودت قابل مشاهده است.</div>';return;
+  }
+  if(tab==="posts"){
+    if(activeProfilePostsHidden){list.innerHTML='<div class="profile-empty">این حساب خصوصی است. برای دیدن نوشته‌ها باید دنبال‌کننده‌اش باشی.</div>';return}
+    if(!activeProfilePosts.length){list.innerHTML='<div class="profile-empty">هنوز نوشته‌ای ندارد.</div>';return}
+    for(const post of activeProfilePosts)list.append(renderPostCard({...post,username:activeProfile.username,display_name:activeProfile.display_name,avatar_url:activeProfile.avatar_url}));
+    return;
+  }
+  list.innerHTML='<div class="profile-empty">در حال دریافت…</div>';
+  const username=activeProfile.username;
+  const data=await api("/users/"+encodeURIComponent(username)+"/interactions/"+tab);
+  if(!activeProfile||activeProfile.username!==username||activeProfileTab!==tab)return;
+  list.replaceChildren();
+  const posts=data.posts||[];
+  if(!posts.length){list.innerHTML=tab==="likes"?'<div class="profile-empty">هنوز نوشته‌ای را لایک نکرده‌ای.</div>':tab==="reposts"?'<div class="profile-empty">هنوز نوشته‌ای را ریپوست نکرده‌ای.</div>':'<div class="profile-empty">هنوز نوشته‌ای ذخیره نکرده‌ای.</div>';return}
+  for(const post of posts)list.append(renderPostCard(post));
+}
 async function openProfile(username,options={}){
   try{
     const data=await api("/users/"+encodeURIComponent(username));
-    const p=data.profile;activeProfile=p;
+    const p=data.profile;activeProfile=p;activeProfilePosts=data.posts||[];activeProfilePostsHidden=!!data.posts_hidden;
     $("auth").classList.add("hidden");$("composer").classList.add("hidden");$("feed").parentElement.classList.add("hidden");$("profileEditor").classList.add("hidden");$("profileView").classList.remove("hidden");
     $("profileCover").style.backgroundImage=p.cover_url?"url("+JSON.stringify(p.cover_url)+")":"";applyProfileCrop(p.username);
     if(p.avatar_url){$("profileAvatar").src=p.avatar_url;$("profileAvatar").classList.remove("hidden")}else{$("profileAvatar").removeAttribute("src");$("profileAvatar").classList.add("hidden")}
@@ -739,12 +772,20 @@ async function openProfile(username,options={}){
     $("editProfileButton").classList.toggle("hidden",!p.is_me);
     $("profileFollow").classList.toggle("hidden",!!p.is_me||!dataViewer);
     $("profileFollow").textContent=p.is_following?"دنبال‌شده":"دنبال‌کردن";
-    const list=$("profilePosts");list.replaceChildren();
-    if(data.posts_hidden){list.innerHTML='<div class="profile-empty">این حساب خصوصی است. برای دیدن نوشته‌ها باید دنبال‌کننده‌اش باشی.</div>'}else if(!data.posts.length){list.innerHTML='<div class="profile-empty">هنوز نوشته‌ای ندارد.</div>'}
-    for(const post of data.posts){list.append(renderPostCard({...post,username:p.username,display_name:p.display_name,avatar_url:p.avatar_url}))}
-    if(options.syncRoute!==false)routeTo("#/profile/"+encodeURIComponent(p.username),false,false);
+    document.querySelectorAll("[data-profile-tab]").forEach(button=>button.classList.toggle("hidden",button.dataset.profileTab!=="posts"&&!p.is_me));
+    const requestedTab=options.tab||"posts";
+    const tab=["posts","likes","reposts","bookmarks"].includes(requestedTab)&& (requestedTab==="posts"||p.is_me)?requestedTab:"posts";
+    await renderProfileTab(tab);
+    if(options.syncRoute!==false)routeTo("#/profile/"+encodeURIComponent(p.username)+(tab==="posts"?"":"/"+tab),false,false);
   }catch(e){alert(e.message)}
 }
+document.querySelector(".profile-tabs").addEventListener("click",event=>{
+  const button=event.target.closest("[data-profile-tab]");
+  if(!button||button.classList.contains("hidden")||!activeProfile)return;
+  const tab=button.dataset.profileTab;
+  routeTo("#/profile/"+encodeURIComponent(activeProfile.username)+(tab==="posts"?"":"/"+tab),false,false);
+  renderProfileTab(tab).catch(error=>showToast(error.message||"دریافت فهرست انجام نشد.","error"));
+});
 let dataViewer=null;
 let profileReturnToHome=false;
 const postsMap=new Map();
@@ -883,29 +924,24 @@ bindPostActionDelegation(document);
  async function togglePostAction(post,type,path){
   post=upsertPost(post);
   const fields=postActionFields[type];if(!fields||!isAuthenticated())return;
-  const key=String(post.id);if(inFlightRequests.has(key))return;
+  const key=String(post.id)+":"+type;if(inFlightRequests.has(key))return;
   const previousActive=!!post[fields.flag],previousCount=fields.count?Math.max(0,Number(post[fields.count])||0):0;
-  const nextActive=!previousActive,nextCount=fields.count?Math.max(0,previousCount+(nextActive?1:-1)):null;
-  inFlightRequests.add(key);post[fields.flag]=nextActive;if(fields.count)post[fields.count]=nextCount;
-  for(const action of ["like","repost","bookmark"]){const cfg=postActionFields[action];paintPostAction(post.id,action,!!post[cfg.flag],cfg.count?post[cfg.count]:null,true)}
+  const nextActive=!previousActive;
+  inFlightRequests.add(key);
+  paintPostAction(post.id,type,previousActive,fields.count?previousCount:null,true);
   try{
-   const result=await api(path+type,{method:"POST",body:JSON.stringify({postId:String(post.id),action:type,operation:"toggle"})});
-   if(!result||result.ok!==true||result.postId!==String(post.id)||result.action!==type||typeof result[fields.responseFlag]!=="boolean")throw new Error("پاسخ سرور برای این عملیات معتبر نیست.");
-   const finalActive=result[fields.responseFlag];
-   const rawCount=fields.count?Number(result[fields.responseCount]??result.count):null;
-   if(fields.count&&(!Number.isFinite(rawCount)||rawCount<0))throw new Error("شمارنده دریافتی از سرور معتبر نیست.");
-   const finalCount=fields.count?Math.floor(rawCount):null;
+   const result=await api(path+type,{method:"POST",body:JSON.stringify({postId:String(post.id),action:type,operation:"set",active:nextActive})});
+   if(!result||result.ok!==true||result.postId!==String(post.id)||result.action!==type||typeof result[fields.responseFlag]!=="boolean")throw new Error("سرور وضعیت نهایی تعامل را تأیید نکرد.");
    if(typeof result.liked==="boolean")post.is_liked=result.liked;
    if(Number.isFinite(Number(result.likesCount)))post.likes_count=Math.max(0,Number(result.likesCount));
    if(typeof result.reposted==="boolean")post.is_reposted=result.reposted;
    if(Number.isFinite(Number(result.repostsCount)))post.reposts_count=Math.max(0,Number(result.repostsCount));
    if(typeof result.bookmarked==="boolean")post.is_bookmarked=result.bookmarked;
-   paintPostAction(post.id,type,finalActive,finalCount,false);
+   const finalCount=fields.count?Math.max(0,Number(result[fields.responseCount]??result.count)||0):null;
+   paintPostAction(post.id,type,!!result[fields.responseFlag],finalCount,false);
    for(const action of ["like","repost","bookmark"]){const cfg=postActionFields[action];paintPostAction(post.id,action,!!post[cfg.flag],cfg.count?post[cfg.count]:null,false)}
   }catch(err){
    let recovered=false;
-   // A lost network response can happen after D1 committed. Re-read the post
-   // before rolling back so the UI converges to the persisted server state.
    try{
     const latest=await api("/posts/"+encodeURIComponent(post.id));
     const fresh=latest?.post;
@@ -920,12 +956,13 @@ bindPostActionDelegation(document);
    if(!recovered){
     post[fields.flag]=previousActive;if(fields.count)post[fields.count]=previousCount;
     paintPostAction(post.id,type,previousActive,fields.count?previousCount:null,false);
-    if(typeof showToast==="function")showToast(String(err?.message||"خطا در ثبت عملیات")+". برای اطمینان وضعیت را تازه‌سازی کنید.");
-   }else if(typeof showToast==="function")showToast("وضعیت از سرور دوباره همگام شد.");
+    showToast(String(err?.message||"خطا در ثبت عملیات"),"error");
+   }else showToast("وضعیت از سرور دوباره همگام شد.");
    console.error("NOTE action failed:",err);
   }finally{
    inFlightRequests.delete(key);
-   for(const action of ["like","repost","bookmark"]){const cfg=postActionFields[action];paintPostAction(post.id,action,!!post[cfg.flag],cfg.count?post[cfg.count]:null,false)}
+   const current=!!post[fields.flag];
+   paintPostAction(post.id,type,current,fields.count?post[fields.count]:null,false);
   }
  }
  function openQuoteComposer(post,path){
