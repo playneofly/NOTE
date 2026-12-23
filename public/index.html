@@ -883,11 +883,11 @@ bindPostActionDelegation(document);
  async function togglePostAction(post,type,path){
   post=upsertPost(post);
   const fields=postActionFields[type];if(!fields||!isAuthenticated())return;
-  const key=String(post.id)+":"+type;if(inFlightRequests.has(key))return;
+  const key=String(post.id);if(inFlightRequests.has(key))return;
   const previousActive=!!post[fields.flag],previousCount=fields.count?Math.max(0,Number(post[fields.count])||0):0;
   const nextActive=!previousActive,nextCount=fields.count?Math.max(0,previousCount+(nextActive?1:-1)):null;
   inFlightRequests.add(key);post[fields.flag]=nextActive;if(fields.count)post[fields.count]=nextCount;
-  paintPostAction(post.id,type,nextActive,nextCount,true);
+  for(const action of ["like","repost","bookmark"]){const cfg=postActionFields[action];paintPostAction(post.id,action,!!post[cfg.flag],cfg.count?post[cfg.count]:null,true)}
   try{
    const result=await api(path+type,{method:"POST",body:JSON.stringify({postId:String(post.id),action:type,operation:"toggle"})});
    if(!result||result.ok!==true||result.postId!==String(post.id)||result.action!==type||typeof result[fields.responseFlag]!=="boolean")throw new Error("پاسخ سرور برای این عملیات معتبر نیست.");
@@ -903,10 +903,30 @@ bindPostActionDelegation(document);
    paintPostAction(post.id,type,finalActive,finalCount,false);
    for(const action of ["like","repost","bookmark"]){const cfg=postActionFields[action];paintPostAction(post.id,action,!!post[cfg.flag],cfg.count?post[cfg.count]:null,false)}
   }catch(err){
-   post[fields.flag]=previousActive;if(fields.count)post[fields.count]=previousCount;
-   paintPostAction(post.id,type,previousActive,fields.count?previousCount:null,false);
-   console.error("NOTE action failed:",err);if(typeof showToast==="function")showToast(String(err?.message||"خطا در ثبت عملیات"));
-  }finally{inFlightRequests.delete(key)}
+   let recovered=false;
+   // A lost network response can happen after D1 committed. Re-read the post
+   // before rolling back so the UI converges to the persisted server state.
+   try{
+    const latest=await api("/posts/"+encodeURIComponent(post.id));
+    const fresh=latest?.post;
+    if(fresh&&String(fresh.id)===String(post.id)){
+     post.is_liked=!!fresh.is_liked;post.likes_count=Math.max(0,Number(fresh.likes_count)||0);
+     post.is_reposted=!!fresh.is_reposted;post.reposts_count=Math.max(0,Number(fresh.reposts_count)||0);
+     post.is_bookmarked=!!fresh.is_bookmarked;
+     for(const action of ["like","repost","bookmark"]){const cfg=postActionFields[action];paintPostAction(post.id,action,!!post[cfg.flag],cfg.count?post[cfg.count]:null,false)}
+     recovered=true;
+    }
+   }catch(_){}
+   if(!recovered){
+    post[fields.flag]=previousActive;if(fields.count)post[fields.count]=previousCount;
+    paintPostAction(post.id,type,previousActive,fields.count?previousCount:null,false);
+    if(typeof showToast==="function")showToast(String(err?.message||"خطا در ثبت عملیات")+". برای اطمینان وضعیت را تازه‌سازی کنید.");
+   }else if(typeof showToast==="function")showToast("وضعیت از سرور دوباره همگام شد.");
+   console.error("NOTE action failed:",err);
+  }finally{
+   inFlightRequests.delete(key);
+   for(const action of ["like","repost","bookmark"]){const cfg=postActionFields[action];paintPostAction(post.id,action,!!post[cfg.flag],cfg.count?post[cfg.count]:null,false)}
+  }
  }
  function openQuoteComposer(post,path){
  const overlay=document.createElement("div");overlay.className="social-dialog quote-dialog";
@@ -974,7 +994,7 @@ function renderPostCard(post){
   const body=document.createElement("div");body.className="body";body.textContent=post.body||"";
   const actions=document.createElement("div");actions.className="post-actions";
   const path="/posts/"+encodeURIComponent(post.id)+"/";
-  const make=(type,label,count,active,symbol)=>{const b=document.createElement("button");b.type="button";b.dataset.postAction=type;b.className="post-action "+type+(active?" active":"");b.setAttribute("aria-label",label);b.setAttribute("aria-pressed",active?"true":"false");const pending=postActionPending.has(String(post.id)+":"+type);b.disabled=pending;b.setAttribute("aria-busy",pending?"true":"false");b.innerHTML=symbol+'<span class="count">'+(Number(count)||"")+'</span>';return b};
+  const make=(type,label,count,active,symbol)=>{const b=document.createElement("button");b.type="button";b.dataset.postAction=type;b.className="post-action "+type+(active?" active":"");b.setAttribute("aria-label",label);b.setAttribute("aria-pressed",active?"true":"false");const pending=postActionPending.has(String(post.id));b.disabled=pending;b.setAttribute("aria-busy",pending?"true":"false");b.innerHTML=symbol+'<span class="count">'+(Number(count)||"")+'</span>';return b};
   const ico=(p)=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
   actions.append(make("reply","پاسخ",post.replies_count,false,ico("M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8.5z")),make("repost","ری‌پست",post.reposts_count,!!post.is_reposted,ico("M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4m14-2v2a4 4 0 0 1-4 4H3")),make("like","پسندیدن",post.likes_count,!!post.is_liked,ico("M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z")),make("quote","نقل‌قول",0,false,ico("M10 11H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5v8zm11 0h-5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5v8z")),make("bookmark","ذخیره",0,!!post.is_bookmarked,ico("M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4z")));
   const content=document.createElement("div");content.className="post-content";content.append(head,body,actions);article.append(avatar,content);
